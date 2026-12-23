@@ -1,0 +1,4 @@
+/* Cockpit view on wide screens: the big speed panel is replaced by the screen in the car */
+@media (min-width: 900px) {
+  body.cock #spd, body.cock #unit, body.cock #pw, body.cock #pwv, body.cock #tk, body.cock #tkv, body.cock #so, body.cock #sov { visibility: hidden; }
+}

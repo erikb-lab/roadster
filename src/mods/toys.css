@@ -1,0 +1,11 @@
+/* Build strip (U): AMOLED black, thin red edge, touch targets 44 px */
+#toyBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000;border-top:1px solid #e8111c;padding:6px 8px max(6px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto;color:#fff}
+#toyBar.hide{display:none}
+#toyBar .tb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#toyBar button{background:#000;color:#fff;border:1px solid #3a3a3a;border-radius:8px;min-height:44px;padding:0 10px;font:600 13px/1.1 system-ui,sans-serif}
+#toyBar button:active{border-color:#e8111c;color:#ff4650}
+#toyBar .tb-n{color:#aaa;font-size:13px;margin-right:6px}
+#toyPop{position:fixed;right:4%;top:30%;z-index:15;pointer-events:none;font:800 22px/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 0 6px #e8111c,0 2px 2px #000}
+#toyPop.hide{display:none}
+#toyCount{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:16;pointer-events:none;font:900 110px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 18px #e8111c,0 4px 6px #000}
+#toyCount.hide{display:none}

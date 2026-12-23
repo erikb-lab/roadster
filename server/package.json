@@ -1,0 +1,13 @@
+{
+  "name": "roadster-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multiplayer relay for the Roadster driving game. No dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run-all.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}

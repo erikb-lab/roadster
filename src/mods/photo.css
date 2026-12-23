@@ -1,0 +1,17 @@
+/* Photo mode: hide the game UI, dock a small panel at the bottom */
+body.photo #hud, body.photo #touch, body.photo #msg, body.photo #streak, body.photo #info, body.photo #lights, body.photo #alt, body.photo #fsd, body.photo #eye, body.photo #fst, body.photo #fsn, body.photo #map, body.photo #fps, body.photo #cl, body.photo #flags, body.photo #rep, body.photo #card { display: none !important; }
+#photo { position: fixed; left: 12px; bottom: 12px; width: min(520px, calc(100vw - 24px)); display: none; flex-direction: column; gap: 6px; padding: 10px 12px; background: rgba(0,0,0,.88); border: 1px solid #e8111c; border-radius: 8px; color: #fff; font: 600 14px "Segoe UI", Roboto, sans-serif; z-index: 30; }
+#photoCap { font-size: 15px; opacity: .85; min-height: 18px; }
+#photo .pr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#photo button { min-height: 44px; min-width: 44px; padding: 0 14px; background: #000; color: #fff; border: 1px solid #333; border-radius: 6px; font: inherit; }
+#photo button.on, #photo button.pb { border-color: #e8111c; }
+#photo button.on { background: #e8111c; }
+#photo label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#photo input[type=range] { accent-color: #e8111c; width: 140px; }
+#photo button.pt { min-height: 44px; }
+/* Phones: a narrow panel that leaves the car in view; tilt and zoom stay on the wheel and pinch */
+@media (max-width: 900px) {
+  #photo { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52vh; overflow-y: auto; padding: 8px; }
+  #photo label.wide { display: none; }
+  #photo button { min-width: 44px; padding: 0 10px; font-size: 13px; }
+}

@@ -1,0 +1,58 @@
+/* Multiplayer screen and in-game overlays. AMOLED black, white text, red accents. */
+.netp { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; overflow-y: auto; padding: 20px 16px 28px; font: 16px/1.35 system-ui, sans-serif; }
+#netScreen.hide, #netTab.hide, .netp .hide { display: none; }
+.netp { font: 16px/1.35 system-ui, sans-serif; color: #fff; max-width: 560px; margin: 0 auto; padding: 4px 0 16px; background: none; height: auto; align-self: stretch; text-shadow: 0 1px 8px #000; }
+.netp h2 { margin: 0 0 16px; font-size: 26px; font-weight: 700; }
+.netp button { min-height: 44px; min-width: 44px; padding: 0 16px; border: 1px solid #444; border-radius: 8px; background: #000; color: #fff; font: inherit; cursor: pointer; }
+.netp button:hover { border-color: #e8111c; }
+.netp button.big { min-height: 52px; font-weight: 600; }
+.netp button.red { background: #e8111c; border-color: #e8111c; }
+.netp button.on { border-color: #e8111c; color: #ff4650; box-shadow: inset 0 0 0 1px #e8111c; }
+.netp input, #netScreen select { min-height: 44px; padding: 0 12px; border: 1px solid #444; border-radius: 8px; background: #000; color: #fff; font: inherit; }
+.netp input:focus, #netScreen select:focus { outline: none; border-color: #e8111c; }
+.netp .nf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.netp .nf input { flex: 1; max-width: 300px; }
+.netp .nrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.netp .nrow input.code { width: 150px; font: 700 28px ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; text-align: center; }
+.netp .nsep { margin: 22px 0 6px; color: #888; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.netp .code-big { font: 700 48px ui-monospace, monospace; letter-spacing: .12em; color: #ff4650; margin: 4px 0 8px; }
+.netp .link { color: #aaa; font-size: 13px; word-break: break-all; margin-bottom: 8px; }
+.netp .plist { list-style: none; margin: 8px 0; padding: 0; }
+.netp .plist li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid #222; }
+.netp .plist li.off { opacity: .45; }
+.netp .plist li .pn { flex: 1; }
+.netp .plist li .tags { color: #888; font-size: 13px; }
+.netp .plist li .dot, #netTab .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.netp .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.netp .sw { min-width: 30px; min-height: 30px; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid #000; }
+.netp .sw.on { box-shadow: 0 0 0 2px #e8111c; }
+.netp .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.netp .chk { display: flex; align-items: center; gap: 10px; margin: 14px 0; min-height: 44px; }
+.netp .chk input { min-height: 0; width: 22px; height: 22px; accent-color: #e8111c; }
+.netp .status { color: #ff4650; min-height: 22px; margin-top: 12px; }
+#netScreen button.close { position: fixed; right: 12px; top: 12px; }
+.netp ol.plist { counter-reset: r; }
+.netp #netResults li { min-height: 36px; }
+.netp #netResults li span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+#netTab { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 40; width: min(340px, calc(100vw - 24px)); background: rgba(0,0,0,.9); color: #fff; border: 1px solid #e8111c; border-radius: 10px; padding: 10px 12px; pointer-events: none; font: 14px/1.3 system-ui, sans-serif; }
+#netTab .plist { list-style: none; margin: 0; padding: 0; }
+#netTab li { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+#netTab li.me .pn { color: #ff4650; }
+#netTab li.it .pn { color: #ff4650; font-weight: 700; }
+#netTab li .pn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#netTab li .pg { color: #999; font-variant-numeric: tabular-nums; }
+#netTab #netPhrases { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; border-top: 1px solid #222; padding-top: 8px; }
+#netTab #netPhrases button { min-height: 0; padding: 4px 6px; font: inherit; color: #fff; background: #000; border: 1px solid #333; border-radius: 6px; text-align: left; }
+#netTab #netPhrases.live { pointer-events: auto; }
+#netTab #netPhrases.live button { min-height: 44px; }
+#netTab .hint { color: #777; font-size: 12px; margin-top: 6px; }
+.netmap { position: absolute; pointer-events: none; }
+/* In the menu's Multiplayer tab: start below the tab bar and scroll inside a capped height. */
+#body .netp { margin-top: 84px; max-height: calc(100vh - 150px); overflow-y: auto; padding-left: var(--pad, 16px); padding-right: var(--pad, 16px); }
+/* In the menu the panel is a card at the left, readable over any scene */
+#menu .netp{position:static;inset:auto;z-index:auto;background:#000;border:1px solid #2a2a2a;border-radius:14px;padding:16px 20px;margin:0;align-self:flex-start;max-width:600px;width:min(600px,100%);max-height:calc(100vh - 56px);overflow-y:auto;text-shadow:none;font-family:inherit}
+/* Short screens: the join panel keeps its fields on one screen */
+@media(max-height:460px){#menu .netp{padding:10px 14px}#menu .netp .nf{margin:5px 0}#menu .netp h2,#menu .netp .sub{margin-bottom:6px}}
+@media(max-height:460px){#menu .netp button.big{min-height:44px}}
+@media(max-height:460px){#menu .netp .sub,#menu .netp p{display:none}}
+@media(max-height:460px){#menu .netp h2{font-size:22px}#menu .netp .nf{margin:3px 0}}

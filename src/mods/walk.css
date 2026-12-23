@@ -1,0 +1,20 @@
+/* Walk: on-foot panel. The car's speed panel steps aside while you walk. */
+body.onfoot #cl{display:none}
+#wk{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:22px;z-index:6;width:190px;background:#000;border:1px solid #2a2a2a;border-radius:10px;padding:10px 12px;color:#fff;font-family:"Segoe UI",Roboto,sans-serif;pointer-events:auto}
+#wk.hide{display:none}
+#wkg-row{display:flex;justify-content:space-between;align-items:baseline;border-top:3px solid #e8111c;padding-top:6px}
+#wkg-row span{font-size:13px;opacity:.8}
+#wkg{font-size:28px;font-weight:650;font-variant-numeric:tabular-nums}
+#wkh{font-size:12px;color:#bbb;margin:6px 0 8px;line-height:1.35}
+#wkb{display:flex;gap:8px}
+#wkb button{flex:1;min-height:44px;background:#000;color:#fff;border:1px solid #2a2a2a;border-radius:8px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#wkb button:hover{border-color:#e8111c}
+#wkx{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:6;background:#000;color:#fff;border:1px solid #e8111c;border-radius:10px;padding:10px 18px;font-family:"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:600;pointer-events:none}
+#wkx.hide{display:none}
+.tch #wk{top:52px;bottom:auto;right:8px;width:132px;padding:8px 9px}
+.tch #wkg{font-size:22px}
+.tch #wkh{display:none}
+/* Car-only buttons do nothing on foot. Jump (Up) stays */
+.tch.onfoot .t-go,.tch.onfoot .t-br,.tch.onfoot .t-bo,.tch.onfoot .t-sl,.tch.onfoot .t-hv{display:none}
+/* Touch screens have no number keys or WASD: keep the top-left text clear of the minimap */
+.tch.onfoot .wkemo, .tch.onfoot .wkhelp { display: none !important; }
