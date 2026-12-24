@@ -35,7 +35,9 @@ seg(k, L, t) { const c = this.g.cfg; return `<div class="opt">${t ? `<label>${t}
 len(t) { return this.g.cfg.unit === 'mph' ? (t/1609.34).toFixed(1) + ' mi' : (t/1000).toFixed(1) + ' km'; },
 paint() {
   const el = this.el, keep = el.querySelector('.row'), sx = keep && keep.dataset.of === this.g.cfg.mode ? keep.scrollLeft : null, F = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset : null, fk = F && (F.k ? `[data-k="${F.k}"][data-v="${F.v}"]` : F.tab ? `[data-tab="${F.tab}"]` : F.do ? `[data-do="${F.do}"]` : null);
+  const was = el.querySelector('#body'), top = was && was.classList.contains('t-' + this.tab) ? was.scrollTop : 0; // repainting the same tab keeps its place
   el.innerHTML = `<header><h1>Roadster</h1><nav>${this.TABS.map(([k, n]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</nav><button data-do="full" class="ico" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header><div class="stage"></div><div id="body" class="t-${this.tab}">${this[this.tab]()}</div>`;
+  if (top) el.querySelector('#body').scrollTop = top;
   const R = el.querySelector('.row'); if (R) { if (sx !== null) R.scrollLeft = sx; else { const on = R.querySelector('.on'); if (on) R.scrollLeft = on.offsetLeft - R.clientWidth/2 + on.offsetWidth/2; } } for (const cv of el.querySelectorAll('canvas[data-t]')) this.card(cv, cv.dataset.t); if (fk) { const b = el.querySelector(fk); if (b) b.focus({ preventScroll: true }); }
 },
 play() {

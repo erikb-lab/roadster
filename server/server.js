@@ -180,8 +180,7 @@ function onText(conn, text, state) {
     case 'ready': seat.ready = !!msg.on; break;
     case 'cfg': {
       if (room.host !== seat.id) return bad(conn);
-      if (room.state === 'running') return;
-      room.cfg = {
+      room.cfg = { // also while a drive is running: it counts from the next start
         track: typeof msg.track === 'string' && TRACK_ID.test(msg.track) ? msg.track : room.cfg.track,
         mode: MODES.includes(msg.mode) ? msg.mode : room.cfg.mode,
         contact: msg.contact === undefined ? room.cfg.contact : !!msg.contact,

@@ -105,6 +105,18 @@ test('a room is full at 10 players', async s => {
   for (const c of [...socks, extra]) c.ws.close();
 });
 
+test('the host can change the map after a drive has started, and start again', async s => {
+  const a = await connect(s.url); a.send({ t: 'join', code: 'NEW', name: 'A' });
+  await until(a, m => m.t === 'welcome');
+  a.send({ t: 'cfg', track: 'spa', mode: 'race', laps: 2 }); a.send({ t: 'start' });
+  await until(a, m => m.t === 'go' && m.cfg.track === 'spa');
+  a.send({ t: 'cfg', track: 'city', mode: 'free' });
+  await until(a, m => m.t === 'room' && m.cfg.track === 'city');
+  a.send({ t: 'start' });
+  const g = await until(a, m => m.t === 'go' && m.cfg.track === 'city');
+  assert.strictEqual(g.cfg.mode, 'free');
+  a.ws.close();
+});
 test('stunt tag: only the car that is it can tag', async s => {
   const a = await connect(s.url); a.send({ t: 'join', code: 'NEW', name: 'A' });
   const w = await until(a, m => m.t === 'welcome');

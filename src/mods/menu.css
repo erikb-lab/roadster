@@ -24,3 +24,9 @@
 /* Phones: five tabs fit one row, and a fade says when the row goes on */
 @media(max-width:720px){#menu nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}}
 @media(max-width:480px){#menu nav{gap:0}#menu nav button{padding:0 7px;font-size:14px}}
+
+/* A tab taller than the window scrolls under the header, by wheel, finger or arrow keys */
+#body{min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#e8111c #111}
+#menu header{flex:none}
+#body>*{flex-shrink:0}
+#body.t-missions{background:rgba(0,0,0,.93)}

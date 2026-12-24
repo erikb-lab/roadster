@@ -316,12 +316,12 @@ const LIFE = (() => {
     if (c.heat >= 1.6 && c.blockT <= 0 && cops.filter(k => k.block).length < (c.heat >= 4 ? 6 : 3)) { spawnBlock(); c.blockT = 25; }
     cops = cops.filter(k => !(k.block && rel(k.slotS - player.s) < -120)); // roadblocks the player has passed are cleared
     if (strip && rel(strip.s - player.s) < -60) clearStrip();
-    for (const k of cops) if (k.hit <= 0) copAI(k, dt);
+    for (const k of cops) if (k.hit <= 0) copAI(k, dt); else hitStep(k, dt); // a rammed cop tumbles, then drives on
     // Boxed in and stopped for 3 s is a bust
     let near = 0; for (const k of cops) if (!k.block && Math.hypot(k.x - me.x, k.z - me.z) < 14) near++;
     c.stuck = near >= 2 && player.v < 2.24 ? c.stuck + dt : Math.max(0, c.stuck - 2*dt);
     // Hidden: out of sight behind, in a tunnel, or high above the road. Helicopters see from further up
-    const seen = cops.some(k => !k.block && k.hit <= 0 && Math.abs(rel(k.s - player.s)) < 120) || (heli && Math.hypot(heli.x - me.x, heli.z - me.z) < 130);
+    const seen = cops.some(k => !k.block && k.hit <= 0 && Math.abs(rel(k.s - player.s)) < 120) || (heli && Math.hypot(heli.x - me.x, heli.z - me.z) < 90);
     const tunnel = !!W.tunnel && me.surf.i > W.tunnel[0] && me.surf.i < W.tunnel[1];
     c.esc = !seen || tunnel || (me.air && me.hgt > 12) ? c.esc + dt : 0;
     c.peak = Math.max(c.peak, c.heat);
@@ -366,7 +366,7 @@ const LIFE = (() => {
   function updateHeli(dt) {
     const h = heli, me = g.me, air = me.air || me.y - groundXZ(me.x, me.z) > 6;
     h.a += dt*.35; const R = air ? 22 : 46, tx = me.x + Math.cos(h.a)*R, tz = me.z + Math.sin(h.a)*R, ty = groundXZ(me.x, me.z) + (air ? me.y - groundXZ(me.x, me.z) + 14 : 44);
-    const dx = tx - h.x, dy = ty - h.y, dz = tz - h.z, D = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, 40*dt/D);
+    const dx = tx - h.x, dy = ty - h.y, dz = tz - h.z, D = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, 31*dt/D); // about 70 mph: a fast car can leave it behind
     h.x += dx*k; h.y += dy*k; h.z += dz*k; h.spin += 40*dt; h.heading = Math.atan2(me.x - h.x, me.z - h.z);
     heliBody.position.set(h.x, h.y, h.z); heliBody.rotation.set(0, h.heading, 0);
     rotor.position.set(h.x, h.y + 1.1, h.z); rotor.rotation.set(0, h.heading + h.spin, 0);

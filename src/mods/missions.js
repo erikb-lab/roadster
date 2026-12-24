@@ -4,10 +4,10 @@
 (() => {
 const RED = 0xe8111c, PINK = 0xff4650;
 const CAST = {
-  gary: { name: 'Gary', coat: '#c8102e', skin: '#e9b98f', hair: '#6b4a2b', kind: 'boss' },
-  priya: { name: 'Priya', coat: '#2f6f8f', skin: '#d9a77c', hair: '#1d1a17', kind: 'glasses' },
-  skip: { name: 'Skip', coat: '#3f3f46', skin: '#c58a5f', hair: '#f2b441', kind: 'shades' },
-  lou: { name: 'Nana Lou', coat: '#d46a9f', skin: '#f1c9a5', hair: '#c9c9c9', kind: 'bun' },
+  gary: { name: 'Gary', coat: 0x2b2e38, skin: 0xefbb94, hair: 0x5a3a20, kind: 'boss', style: 0 },
+  priya: { name: 'Priya', coat: 0x2f7f9f, skin: 0xb97a50, hair: 0x1c1512, kind: 'glasses', style: 1 },
+  skip: { name: 'Skip', coat: 0xf26a1b, shirt: 0xf26a1b, skin: 0xd79a6c, hair: 0xe6b04a, kind: 'shades', style: 2 },
+  lou: { name: 'Nana Lou', coat: 0xc95a92, skin: 0xf2c8a6, hair: 0xd2d2d6, kind: 'bun', style: 3 },
   kevin: { name: 'Kevin', kind: 'drone' },
 };
 const RANKS = [[0, 'Parking Attendant'], [800, 'Valet'], [2500, 'Test Driver'], [6000, 'Stunt Double'], [12000, 'Chief Vibes Officer'], [25000, 'Legend of the Car Park']];
@@ -352,27 +352,12 @@ function typeDialog(dt) {
     }
   } else { c.done += dt; if (c.done > 3.5) pull(); }
 }
-// Portraits are drawn here, no image files
+// Portraits are small 3D renders of each character, made by the walk plug-in the first time they speak
+const PIC = {};
 function drawFace(cv, who) {
-  const x = cv.getContext('2d'), ch = CAST[who], s = 64;
-  x.fillStyle = '#000'; x.fillRect(0, 0, s, s); x.strokeStyle = '#e8111c'; x.lineWidth = 2; x.strokeRect(1, 1, s - 2, s - 2);
-  if (ch.kind === 'drone') {
-    x.fillStyle = '#9aa3ad'; x.fillRect(20, 26, 24, 14); x.fillStyle = '#222';
-    for (const [a, b] of [[12, 20], [52, 20], [12, 46], [52, 46]]) { x.beginPath(); x.ellipse(a, b, 9, 2.5, 0, 0, 7); x.fill(); }
-    x.fillStyle = '#e8111c'; x.beginPath(); x.arc(32, 33, 3, 0, 7); x.fill(); return;
-  }
-  x.fillStyle = ch.coat; x.fillRect(12, 48, 40, 16);
-  x.fillStyle = ch.skin; x.beginPath(); x.arc(32, 30, 15, 0, 7); x.fill();
-  x.fillStyle = ch.hair;
-  if (ch.kind === 'bun') { x.beginPath(); x.arc(32, 9, 7, 0, 7); x.fill(); }
-  x.beginPath(); x.arc(32, 22, 15, Math.PI + .3, -.3); x.fill();
-  x.fillStyle = '#111';
-  if (ch.kind === 'shades') { x.fillRect(22, 26, 9, 6); x.fillRect(33, 26, 9, 6); }
-  else { x.fillRect(25, 28, 3, 4); x.fillRect(36, 28, 3, 4); }
-  if (ch.kind === 'glasses' || ch.kind === 'bun') { x.strokeStyle = '#ddd'; x.lineWidth = 1.5; x.beginPath(); x.arc(26.5, 30, 4.5, 0, 7); x.arc(37.5, 30, 4.5, 0, 7); x.stroke(); }
-  x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); x.arc(32, 36, ch.kind === 'boss' ? 7 : 5, .2, Math.PI - .2); x.stroke();
-  if (ch.kind === 'boss') { x.fillStyle = '#e8111c'; x.beginPath(); x.moveTo(29, 49); x.lineTo(35, 49); x.lineTo(32, 62); x.fill(); }
-  if (ch.kind === 'glasses') { x.fillStyle = '#7fd4ff'; x.beginPath(); x.arc(48, 22, 2.5, 0, 7); x.fill(); }
+  const x = cv.getContext('2d'), w = MOD.by.walk; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
+  if (!PIC[who] && w && w.portrait) PIC[who] = w.portrait(S.g.R, CAST[who]);
+  if (PIC[who]) x.drawImage(PIC[who], 0, 0, cv.width, cv.height);
 }
 
 // ---- Steps. Each returns 'done', 'fail:<reason>' or '' while it runs.
@@ -685,7 +670,7 @@ function makeShared() {
 // Menu tab body (menu.js calls MOD.by.missions.html()). Buttons use data-ms, not data-do, so the menu dispatcher ignores them.
 const FACES = {};
 function faceURL(who) {
-  if (!FACES[who]) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; drawFace(cv, who); FACES[who] = cv.toDataURL(); }
+  if (!FACES[who]) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; drawFace(cv, who); FACES[who] = cv.toDataURL(); }
   return FACES[who];
 }
 const MEDAL_COL = { 3: '#ff4650', 2: '#d4d4d4', 1: '#c07a4a', 0: '#737373' };
@@ -731,7 +716,7 @@ MOD.add({
     });
     const el = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
     S.ui = {
-      say: el(`<div id="ms-say" class="ms-say" hidden><canvas class="ms-face" width="64" height="64"></canvas>
+      say: el(`<div id="ms-say" class="ms-say" hidden><canvas class="ms-face" width="192" height="192"></canvas>
         <div class="ms-body"><div class="ms-name"></div><div class="ms-text"></div><div class="ms-hint">Enter or tap to skip</div></div></div>`),
       obj: el(`<div id="ms-obj" class="ms-obj" hidden><svg class="ms-arrow" viewBox="0 0 24 24"><path d="M12 2 L21 20 L12 16 L3 20 Z"/></svg><span class="ms-otext"></span><span class="ms-dist"></span></div>`),
       prompt: el(`<button id="ms-prompt" class="ms-prompt" hidden></button>`),

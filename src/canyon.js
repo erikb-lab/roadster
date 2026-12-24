@@ -69,20 +69,21 @@ function draw(T, scene, night) {
   const part = (sh, x, y, z, sx, sy, sz, colour, glow, rx = 0, ry = 0, rz = 0) => put(geo[sh], mk(x, y, z, sx, sy, sh === 'c' ? sx : sz, rx, ry, rz), colour, glow);
   const box = (x, y0, y1, z, sx, sz, colour, glow, ry = 0) => part('b', x, (y0 + y1)/2, z, sx, y1 - y0, sz, colour, glow, 0, ry);
   const ground = (x, z) => T.land(x, z);
+  const block = (x, z, hx, hz, top) => T.addSolid({ x, z, hx, hz, top, a: 0 }), post = (x, z, r, h) => T.addSolid({ x, z, r, h }); // what the car hits; heights are world heights
 
   // Natural arches over the road: layered rock blocks, uneven legs flaring into the ground, a broken top and fallen blocks at the feet
   const BANDS = [RED, 0xc2714c, DRED, 0xd38a5e, 0x9c4a33];
   for (const ax of ARCHES) { const zc = -SZ, R = 14, base = ground(ax, zc);
-    for (const sd of [-1, 1]) { const lz = zc + sd*R, g = ground(ax, lz);
+    for (const sd of [-1, 1]) { const lz = zc + sd*R, g = ground(ax, lz); block(ax, lz + sd*.6, 3.6, 3.6, g + 22);
       for (let l = 0; l < 6; l++) { const hgt = 4.5 + hash(ax + sd*7, l)*1.5, wdt = 8.5 - l*.9 + hash(l, ax)*1.5;
         part('b', ax + (hash(l, sd + 3) - .5)*2, g - 2 + hgt/2 + l*4.2, lz - sd*(l*.25), wdt, hgt, wdt*.9, BANDS[l % 5], 0, (hash(l, 9) - .5)*.12, 0, (hash(l, 11) - .5)*.1); } }
     const SEG = 9; for (let k = 0; k < SEG; k++) { const th = Math.PI*(k + .5)/SEG, cz = zc + R*Math.cos(th), cy = base + 3 + R*Math.sin(th), j = hash(ax, k);
       part('b', ax + (j - .5)*2.2, cy, cz, 5 + j*2, 4 + hash(k, ax)*1.4, 4.4 + hash(k, 3)*1.2, BANDS[k % 5], 0, -(th + Math.PI/2) + (j - .5)*.2, 0, 0); }
     part('b', ax + 1, base + 19.5, zc - 2, 4, 1.5, 6, DRED, 0, 0, 0, .3);
-    for (let f = 0; f < 4; f++) { const fz = zc + (hash(ax, f + 40) - .5)*26, fx = ax + (hash(f, ax + 40) - .5)*12, fg = ground(fx, fz); part('b', fx, fg + 1.4, fz, 3 + hash(f, 5)*3, 2.6, 3 + hash(f, 6)*2, f % 2 ? DRED : RED, 0, hash(f, 2)*3, hash(f, 8)*3, hash(f, 4)*.5); } }
+    for (let f = 0; f < 4; f++) { const fr = (hash(ax, f + 40) - .5)*26, fz = zc + (Math.abs(fr) < T.half + 4 ? (fr < 0 ? -1 : 1)*(T.half + 4 + hash(f, 41)*3) : fr), fx = ax + (hash(f, ax + 40) - .5)*12, fg = ground(fx, fz); post(fx, fz, 1.9, fg + 2.6); part('b', fx, fg + 1.4, fz, 3 + hash(f, 5)*3, 2.6, 3 + hash(f, 6)*2, f % 2 ? DRED : RED, 0, hash(f, 2)*3, hash(f, 8)*3, hash(f, 4)*.5); } }
   // Lane markers: orange cones along both edges of the jump lane, and the chasm rail posts
   for (let x = LANE.x0; x < LANE.x3; x += 25) for (const s of [-1, 1]) { const y = ground(x, LANE.z + s*LANE.dw); part('k', x, y + 1.2, LANE.z + s*LANE.dw, 1.2, 2.4, 1.2, 0xf26a1b); }
-  for (let x = LANE.x1; x <= LANE.x2; x += 22) for (const s of [-1, 1]) box(x, -.2, 1.3, LANE.z + s*13.2, .3, .3, YEL, 1);
+  for (let x = LANE.x1; x <= LANE.x2; x += 22) for (const s of [-1, 1]) if (ground(x, LANE.z + s*13.2) > -1.5) box(x, -.2, 1.3, LANE.z + s*13.2, .3, .3, YEL, 1);
   // River: one continuous ribbon on both sides of the road, skipping the chasm; foam bands move along it
   { const P = (i, d) => [T.X[i] + T.TZ[i]*d, T.Z[i] - T.TX[i]*d], pos = [], uv = [], idx = [];
     const cut = p => p[0] > LANE.x1 - 10 && p[0] < LANE.x2 + 10 && Math.abs(p[1] - LANE.z) < 40;
@@ -99,42 +100,43 @@ function draw(T, scene, night) {
   // Western town: 12 wooden houses with porches on a main street, saloon, water tower
   const houses = []; for (let k = 0; k < 6; k++) for (const s of [-1, 1]) houses.push({ x: TOWN.x - 150 + k*60 + (k % 2)*4, z: TOWN.z + s*24, s, k, w: 14 + (k % 3)*2, d: 10, h: 7 + (k % 3)*2, c: [WOOD, WOOD2, 0x7a4f32][(k + (s > 0)) % 3] });
   for (const hs of houses) { const g = ground(hs.x, hs.z), dz = -hs.s; // porch faces the street
-    box(hs.x, g - 1, g + hs.h, hs.z, hs.w, hs.d, hs.c);
+    box(hs.x, g - 1, g + hs.h, hs.z, hs.w, hs.d, hs.c); block(hs.x, hs.z, hs.w/2, hs.d/2, g + hs.h);
     box(hs.x, g + hs.h, g + hs.h + .6, hs.z, hs.w + .8, hs.d + .8, ROOF);
     box(hs.x, g, g + .5, hs.z + dz*(hs.d/2 + 2), hs.w + 2, 4, WOOD2);
     part('b', hs.x, g + 1.5, hs.z + dz*(hs.d/2 + 3.6), hs.w + 2.4, .3, .3, DARK);
     box(hs.x, g + hs.h, g + hs.h + 3.4, hs.z + dz*(hs.d/2 - 1), hs.w, .6, hs.c);
     box(hs.x - hs.w*.3, g + 1.2, g + 3.5, hs.z + dz*(hs.d/2 + .2), 2.4, .3, GLASS, night ? 1 : 0);
     part('b', hs.x + hs.w*.4, g + 3.4, hs.z + dz*(hs.d/2 + 1.6), .8, .8, .8, YEL, 1); }
-  { const g = ground(TOWN.x + 20, TOWN.z); box(TOWN.x + 20, g - 1, g + 12, TOWN.z, 30, 16, 0x9a6640); box(TOWN.x + 20, g + 12, g + 13, TOWN.z, 31, 17, ROOF);
+  { const g = ground(TOWN.x + 20, TOWN.z); box(TOWN.x + 20, g - 1, g + 12, TOWN.z, 30, 16, 0x9a6640); block(TOWN.x + 20, TOWN.z, 15, 8, g + 12); box(TOWN.x + 20, g + 12, g + 13, TOWN.z, 31, 17, ROOF);
     box(TOWN.x + 20, g + 12, g + 17, TOWN.z - 8.2, 30, .8, YEL, 1); box(TOWN.x + 20, g + 12, g + 18, TOWN.z + 0, 1, 1, DARK); // saloon sign
     part('c', TOWN.x + 20, g + 16, TOWN.z - 8.4, 1, 1, 1, YEL, 1);
     box(TOWN.x + 20, g + 12, g + 21, TOWN.z - 8.9, 31, .6, WOOD2); // false front, taller than the roof
     for (const sx of [-4, 4]) box(TOWN.x + 20 + sx, g, g + 4, TOWN.z - 9.4, 3, .3, DARK); // swinging doors
     for (const sx of [-12, 12]) box(TOWN.x + 20 + sx, g, g + 1, TOWN.z - 9.2, 6, 1.2, ROOF); }  // hitching rails' stops
   { const x = TOWN.x - 210, z = TOWN.z - 60, g = ground(x, z);           // water tower
-    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) part('c', x + a*3, g + 8, z + b*3, .5, 16, .5, WOOD);
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { part('c', x + a*3, g + 8, z + b*3, .5, 16, .5, WOOD); post(x + a*3, z + b*3, .35, g + 16); }
     part('c', x, g + 20, z, 9, 7, 9, STEEL); part('k', x, g + 25, z, 9.6, 3.5, 9.6, ROOF); }
   // Mine: head frame, wheel, dark adit, rails and carts
   { const g = ground(MINE.x, MINE.z);
-    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) part('b', MINE.x + a*5, g + 8, MINE.z + b*5, .6, 16, .6, METAL);
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { part('b', MINE.x + a*5, g + 8, MINE.z + b*5, .6, 16, .6, METAL); post(MINE.x + a*5, MINE.z + b*5, .45, g + 16); }
     box(MINE.x, g + 16, g + 18, MINE.z, 12, 12, METAL); part('c', MINE.x, g + 15, MINE.z + 6.5, 3.6, 3.6, .6, STEEL, 0, Math.PI/2, 0, 0);
-    part('b', MINE.x, g + 4, MINE.z - 52, 18, 8, 10, 0x2b2420); part('b', MINE.x, g + .2, MINE.z - 12, 30, .3, .3, DARK);
+    block(MINE.x, MINE.z - 52, 9, 5, g + 8); part('b', MINE.x, g + 4, MINE.z - 52, 18, 8, 10, 0x2b2420); part('b', MINE.x, g + .2, MINE.z - 12, 30, .3, .3, DARK);
     for (const o of [-1.2, 1.2]) part('b', MINE.x, g + .15, MINE.z + o*1 - 6, 36, .3, .6, DARK);
-    for (let i = 0; i < 3; i++) { const cx = MINE.x - 30 + i*12, cz = MINE.z - 6; box(cx, g + .6, g + 2.2, cz, 4, 3, METAL); part('c', cx + 1.4, g + .6, cz + 1.8, 1, 1, .2, DARK, 0, Math.PI/2); part('c', cx - 1.4, g + .6, cz - 1.8, 1, 1, .2, DARK, 0, Math.PI/2); } }
+    for (let i = 0; i < 3; i++) { const cx = MINE.x - 30 + i*12, cz = MINE.z - 6; block(cx, cz, 2, 1.5, g + 2.2); box(cx, g + .6, g + 2.2, cz, 4, 3, METAL); part('c', cx + 1.4, g + .6, cz + 1.8, 1, 1, .2, DARK, 0, Math.PI/2); part('c', cx - 1.4, g + .6, cz - 1.8, 1, 1, .2, DARK, 0, Math.PI/2); } }
   // Mine cart on the rails, rolling to and fro; a glowing lantern on each house
   { const g0 = ground(MINE.x, MINE.z), cart = new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 2.8), new THREE.MeshLambertMaterial({ color: METAL }));
     cart.frustumCulled = false; cart.position.set(MINE.x - 20, g0 + 1.6, MINE.z - 6); scene.add(cart);
     cart.onBeforeRender = () => { cart.position.x = MINE.x - 18 + 14*Math.sin(performance.now()/2600); }; }
   // Wind pumps: lattice-free tower, head, six blades and a vane
   for (const [x, z] of [[-120, 300], [150, 300], [300, 150]]) { const g = ground(x, z);
-    part('k', x, g + 12, z, 3, 24, 3, 0xd8d4c8); part('b', x, g + 25, z, 4, 4, 4, METAL);
+    post(x, z, 1.3, g + 20); part('k', x, g + 12, z, 3, 24, 3, 0xd8d4c8); part('b', x, g + 25, z, 4, 4, 4, METAL);
     for (let i = 0; i < 6; i++) { const a = i/6*Math.PI*2; part('b', x + Math.cos(a)*6, g + 25 + Math.sin(a)*6, z - 1.4, 9, 1.6, .3, i % 2 ? W : 0xc9b59a, 0, 0, 0, a); }
     part('b', x, g + 25, z - 8, .4, 8, 5, METAL); }
   // Cacti on the floor beside the road
   for (let i = 0; i < 44; i++) { const x = -640 + ((hash(i, 3)*1280) | 0), z = hash(i, 5) > .5 ? -SZ + 30 + hash(i, 9)*40 : SZ - 30 - hash(i, 9)*40;
     if (Math.abs(x - MINE.x) < 100 && Math.abs(z - MINE.z) < 100) continue; if (Math.abs(z - LANE.z) < 50) continue;
-    const g = ground(x, z), h = 4 + hash(i, 7)*2.5; part('c', x, g + h/2, z, 1.5, h, 1.5, CACT); part('c', x + 1.1, g + h*.6, z, 1, 2.4, 1, CACT, 0, 0, 0, Math.PI/2); part('c', x + 2.1, g + h*.6 + 1.2, z, 1, 2, 1, CACT); }
+    { const j = T.near(x, z, -1); if (Math.hypot(T.X[j] - x, T.Z[j] - z) < T.half + 6) continue; } // clear of the road, also where it runs above
+    const g = ground(x, z), h = 4 + hash(i, 7)*2.5; post(x, z, .8, g + h); part('c', x, g + h/2, z, 1.5, h, 1.5, CACT); part('c', x + 1.1, g + h*.6, z, 1, 2.4, 1, CACT, 0, 0, 0, Math.PI/2); part('c', x + 2.1, g + h*.6 + 1.2, z, 1, 2, 1, CACT); }
   // Tunnel through the mesa on the rim: rock rings over the road, a light shaft through the roof every third ring
   for (let i = 0; i < T.N; i += 3) { if (!(T.Z[i] > SZ - 10 && T.X[i] < -235 && T.X[i] > -615)) continue; if (i % 6 !== 0) continue;
     const zc = T.Z[i], xc = T.X[i], yc = T.H[i], Rt = 12.5, n = 6;
@@ -144,12 +146,12 @@ function draw(T, scene, night) {
   // Hoodoos in the open floor beside the road: stacked rock tiers, each a little narrower and offset
   for (let k = 0; k < 30; k++) { const i = Math.floor(k*T.N/30) % T.N, d = (k % 2 ? 1 : -1)*(24 + hash(k, 21)*16), x = T.X[i] + T.TZ[i]*d, z = T.Z[i] - T.TX[i]*d;
     const g = ground(x, z), h = 16 + hash(k, 22)*22, r = 3.5 + hash(k, 23)*3, tiers = 4;
-    for (let t = 0; t < tiers; t++) { const y0 = g + t*h/tiers, rr = r*(1 - t*.24), jx = (hash(k, t + 30) - .5)*r*1.1;
+    for (let t = 0; t < tiers; t++) { const y0 = g + t*h/tiers, rr = r*(1 - t*.24), jx = (hash(k, t + 30) - .5)*r*1.1; if (!t) post(x + jx, z - jx*.6, r, g + h);
       part('c', x + jx, y0 + h/tiers/2, z - jx*.6, rr*2, h/tiers + .6, rr*2, [RED, DRED, 0xc2714c, DRED][t]); }
     part('b', x + (hash(k, 31) - .5)*r, g + h + .8, z, r*1.6, 1.2, r*1.4, DRED, 0, 0, hash(k, 32)*.9, hash(k, 33)*.3); }
   // Cable car: two towers and a sagging cable, with a cabin hung from it
   { const A = [-560, -120], B = [-160, -120], ga = ground(A[0], A[1]), gb = ground(B[0], B[1]), ta = ga + 36, tb = gb + 36;
-    for (const [p, g] of [[A, ga], [B, gb]]) { part('b', p[0], g + 18, p[1], 3, 36, 3, METAL); part('b', p[0], g + 35, p[1], 8, 1.2, 1.2, METAL); }
+    for (const [p, g] of [[A, ga], [B, gb]]) { block(p[0], p[1], 1.5, 1.5, g + 36); part('b', p[0], g + 18, p[1], 3, 36, 3, METAL); part('b', p[0], g + 35, p[1], 8, 1.2, 1.2, METAL); }
     const n = 24; for (let i = 0; i < n; i++) { const t0 = i/n, t1 = (i+1)/n, sag = y => -10*Math.sin(Math.PI*y) ; const x0 = lerp(A[0], B[0], t0), x1 = lerp(A[0], B[0], t1), y0 = lerp(ta, tb, t0) + sag(t0), y1 = lerp(ta, tb, t1) + sag(t1);
       const cx = (x0 + x1)/2, cy = (y0 + y1)/2, len = Math.hypot(x1 - x0, y1 - y0) + .4, ang = Math.atan2(y1 - y0, x1 - x0); part('b', cx, cy, A[1], len, .18, .18, METAL, 0, 0, 0, ang); }
     const tc = .5, cx = lerp(A[0], B[0], tc), cy = lerp(ta, tb, tc) - 10*Math.sin(Math.PI*tc) - 7;
