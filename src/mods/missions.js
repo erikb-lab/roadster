@@ -132,7 +132,7 @@ const DATA = [
     win: ['gary', 'The sandwich is back. The astronaut says thanks.'], lose: 'The sandwich is still in orbit. It is fine.' },
   { id: 'spacesnap', name: 'Selfie at the Edge of Space', track: 'moon', who: 'lou', icon: 'star', par: 90, needs: ['space'], start: on(0.6),
     intro: [['lou', 'Dear, take a picture of the edge of space for my fridge.']],
-    steps: [{ t: 'orbit', event: 'selfie', label: 'Take a selfie at the edge of space' }],
+    steps: [{ t: 'orbit', event: 'selfie', label: 'Climb to orbit (hold Space), press K, then Save PNG or Copy' }],
     win: ['lou', 'Lovely! The fridge is very proud.'], lose: 'The picture was blurry. Try again, dear.' },
   // Playground Island: eight stunt jobs, then two in space
   { id: 'volcano', name: 'Volcano Leap', track: 'island', who: 'skip', icon: 'go', par: 60, needs: [], start: on(0.27), face: on(0.30),
@@ -147,11 +147,11 @@ const DATA = [
     intro: [['skip', 'Every loop on the island. Three in one air time. Nobody has done that.']],
     steps: [{ t: 'air', secs: 2, label: 'Get airborne for 2 s' }, { t: 'trick', what: 'flip', n: 3, label: 'Three flips before you land' }],
     win: ['skip', 'Three loops. The island is dizzy.'], lose: 'You came down too soon. Loops take time.' },
-  { id: 'floatisle', name: 'Hover the Floating Island', track: 'island', who: 'skip', icon: 'cup', par: 60, needs: ['space'], start: on(0.30), face: { x: 230, z: 120 },
+  { id: 'floatisle', name: 'Hover the Floating Island', track: 'island', trim: 'lift', who: 'skip', icon: 'cup', par: 60, needs: ['space'], start: on(0.30), face: { x: 230, z: 120 },
     intro: [['skip', 'The island floats. Hover over it. Do not land on it. That is cheating.']],
     steps: [{ t: 'hover', lift: true, at: { x: 230, z: 120 }, r: 18, minH: 30, secs: 4, label: 'Press H to hold a hover, Space to climb. Float over the island, 4 s' }],
     win: ['skip', 'Floating over a floating island. Very meta.'], lose: 'The island drifted off. Try again.' },
-  { id: 'duckrescue', name: 'Duck Rescue at Sea', track: 'island', who: 'lou', icon: 'flag', par: 80, needs: ['space'], start: on(0.70), face: { x: -520, z: -520 },
+  { id: 'duckrescue', name: 'Duck Rescue at Sea', track: 'island', trim: 'lift', who: 'lou', icon: 'flag', par: 80, needs: ['space'], start: on(0.70), face: { x: -520, z: -520 },
     intro: [['lou', 'There is a duck in the sea, dear. Hover over it until it feels safe.']],
     steps: [{ t: 'reach', at: { x: -520, z: -520 }, r: 16, label: 'Drive to the duck' }, { t: 'hover', lift: true, at: { x: -520, z: -520 }, r: 14, minH: 12, secs: 5, label: 'Press H to hold a hover. Float over the duck for 5 s' }],
     win: ['lou', 'The duck is safe and says thank you.'], lose: 'The duck is still at sea. Nana Lou is cross.' },
@@ -190,7 +190,7 @@ const DATA = [
     intro: [['skip', 'The airship took my hat. Chase it. Hat first, then the airship.']],
     steps: [{ t: 'race', from: on(0.4), to: on(0.5), r: 9, secs: 60, label: 'Catch the airship by the bridge' }],
     win: ['skip', 'Got the hat back. The airship pilot waved. Rude.'], lose: 'The airship got away with my hat.' },
-  { id: 'underroad', name: 'Kevin Learns to Hover', track: 'sky', who: 'kevin', icon: 'cup', par: 90, needs: ['space'], start: on(0.8), face: on(0.85),
+  { id: 'underroad', name: 'Kevin Learns to Hover', track: 'sky', trim: 'lift', who: 'kevin', icon: 'cup', par: 90, needs: ['space'], start: on(0.8), face: on(0.85),
     intro: [['kevin', 'Kevin wants to hover over the bridge. Kevin has read about it.']],
     steps: [{ t: 'reach', at: on(0.85), r: 10, label: 'Drive to the bridge' }, { t: 'hover', at: on(0.85), r: 14, minH: 6, secs: 4, lift: true, label: 'Press H to hold a hover, 4 s' }],
     win: ['kevin', 'Kevin hovered. Kevin is a brave drone.'], lose: 'Kevin bumped the road. Kevin is sorry.' },
@@ -223,9 +223,8 @@ const S = { chaseN: 0, chaseHow: null, g: null, root: null, starts: [], run: nul
 const C = { x: 0, z: 0, v: 0, h: 0, air: false, landed: false, wall: false, g: 0 }; // this physics step, read by steps
 let P = null; // car state from the previous physics step
 let GEO = null, MAT = null, SCR = null;
-const TEX = {}, FROZEN = { thr: 0, brk: 1, steer: 0, boost: false, hover: false, hold: false, hand: false, down: false };
-const TRACK_NAME = { proving: 'Proving Ground', city: 'Neon District', coast: 'Pacific Highway', laguna: 'Corkscrew Hills',
-  spa: 'Ardennes Forest', pass: 'Stelvio Climb', moon: 'Moon Base' };
+const TEX = {}, FROZEN = { thr: 0, brk: 1, steer: 0, boost: false, hover: false, hold: false, hand: false, down: false, noRev: true, tc: true };
+const trackName = id => (SIM.TRACKS.find(t => t.id === id) || { name: id }).name;
 const MEDAL = { gold: 3, silver: 2, bronze: 1, done: 0 }, MEDAL_NAME = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze', done: 'Finished' };
 
 const find = id => DATA.find(m => m.id === id);
@@ -235,7 +234,7 @@ const startAt = (T, m) => where(T, m.start.f !== undefined && !m.start.d ? { f: 
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
 function dailyIds(key = dayKey()) {
-  let x = hashStr(key) || 1; const pool = DATA.map(m => m.id), out = [];
+  let x = hashStr(key) || 1; const pool = DATA.filter(m => m.fstage === undefined).map(m => m.id), out = [];
   while (out.length < 3) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const id = pool[x % pool.length]; if (!out.includes(id)) out.push(id); }
   return out;
 }
@@ -272,11 +271,11 @@ const fmtT = s => { const m = Math.floor(s / 60), r = (s - m*60).toFixed(1); ret
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Why a mission cannot run now, or '' if it can
-function reason(m) {
+function reason(m, menu) { // from a menu the right car is picked for the player
   if (m.fstage !== undefined && m.fstage !== (S.sv.fstage || 0)) return 'Finish the earlier stage first';
-  const miss = m.needs.filter(n => !have(n)).map(n => n === 'toys' ? 'Toys' : n === 'walk' ? 'Walk' : 'Space');
+  const miss = m.needs.filter(n => !have(n)).map(n => n === 'toys' ? 'Toys' : n === 'walk' ? 'Walk' : n === 'life' ? 'Traffic' : 'Space');
   if (miss.length) return 'Needs the ' + miss.join(' and ') + ' plug-in';
-  if (m.trim === 'lift' && S.g.me.p && !S.g.me.p.lift) return 'Needs the Rocket trim';
+  if (!menu && m.trim === 'lift' && S.g.me.p && !S.g.me.p.lift) return 'Needs the Rocket. Open Missions and press Take me there';
   return '';
 }
 // {f, d} to world x, z using the track's centre line; {x, z} is used as given
@@ -324,7 +323,7 @@ const D = { q: [], cur: null };
 const OPENING = [
   [0, ['gary', 'Welcome to Playground Island. W goes, S stops, A and D steer.']],
   [10, ['skip', 'Space jumps. Shift is the thruster boost. Try the ramp.']],
-  [22, ['skip', 'Hold H to hover. It spends thruster gas, so watch the bar.']],
+  [22, ['skip', 'Press H to hover, and H again to land. It spends thruster gas, so watch the bar.']],
   [36, ['priya', 'Press Y to get out. Walk around. Press Y by the car to get back in.']],
   [50, ['gary', 'That is it! Missions are on the I key. Go have fun.']],
 ];
@@ -377,7 +376,7 @@ function stepUpdate(st, dt) {
       talk([['priya', `That was ${S.run.jump.toFixed(0)} m. Think bigger.`]]); return '';
     case 'air': st.held = C.air ? st.held + dt : 0; return st.held >= d.secs ? 'done' : '';
     case 'trick': {
-      const n = (S.g.me.flips - st.base.f) + (S.g.me.rolls - st.base.r);
+      const f = S.g.me.flips - st.base.f, r = S.g.me.rolls - st.base.r, n = d.what === 'flip' ? f : d.what === 'roll' ? r : f + r;
       return n >= d.n && !C.air ? 'done' : '';
     }
     case 'hold': st.held = C.v >= d.min ? st.held + dt : 0; return st.held >= d.secs ? 'done' : '';
@@ -412,7 +411,7 @@ function stepUpdate(st, dt) {
       const q = SP.station, me = S.g.me;
       return q && Math.hypot(me.x - q.x, me.z - q.z, me.y - q.y) < (d.r || 30) && C.v < 4 ? 'done' : '';
     }
-    if (d.event === 'selfie') { st.held += dt; return st.held >= (d.secs || 3) ? 'done' : ''; }
+    if (d.event === 'selfie') return ''; // done when a picture is taken in photo mode
     return 'done'; // reached orbit
   }
   case 'police': // real life plug-in: a chase ends with how === d.how
@@ -436,7 +435,7 @@ function wire() {
   if (L && Array.isArray(L.onEnd)) L.onEnd.push(how => {
     S.chaseN = (S.chaseN || 0) + 1; S.chaseHow = how;
     const st = S.run && S.st;
-    if (st && st.d.t === 'police' && how === st.d.how && S.chaseN > st.base.chase) nextStep();
+    if (st && st.d.t === 'police' && S.chaseN > st.base.chase) { if (how === st.d.how) nextStep(); else lose(how === 'busted' ? 'Busted.' : 'You gave up the chase.'); }
   });
 }
 // The on-foot point: Y near it (walk plug-in) completes the step
@@ -491,7 +490,7 @@ function placeKevin(T, k) {
 function startIntro(m) {
   if (S.run) return;
   S.prompt = null; D.q = []; D.cur = null;
-  S.run = { m, i: -1, t: 0, spill: 0, jump: 0, vh: 0, smash: S.smash };
+  S.run = { m, i: -1, t: 0, spill: 0, jump: 0, vh: 0, smash: S.smash, wait: { x: S.g.me.x, z: S.g.me.z } }; // the clock waits for the talk to end, or for the car to move off
   talk(m.intro);
   nextStep();
 }
@@ -593,12 +592,12 @@ function openList() {
   S.panel = true;
   const done = Object.keys(S.sv.done).length;
   let h = `<div class="ms-kicker">Missions</div><h3>${esc(rank(S.pts))}</h3>
-    <div class="ms-sub">${S.pts} points. ${done} of ${DATA.length} done. Everything is unlocked.</div><div class="ms-list">`;
+    <div class="ms-sub">${S.pts} points. ${done} of ${DATA.length} done.</div><div class="ms-list">`;
   for (const m of DATA) {
-    const why = reason(m), dn = S.sv.done[m.id];
+    const why = reason(m, true), dn = S.sv.done[m.id];
     const status = why || (dn ? `${MEDAL_NAME[Object.keys(MEDAL).find(k => MEDAL[k] === dn.rank)]} · best ${fmtT(dn.t)}` : 'New');
-    h += `<div class="ms-item"><div><b>${esc(m.name)}</b><small>${esc(CAST[m.who].name)} · ${esc(TRACK_NAME[m.track])}</small>
-      <small class="${why ? 'no' : ''}">${esc(status)}</small></div><button data-ms="go:${m.id}">Take me there</button></div>`;
+    h += `<div class="ms-item"><div><b>${esc(m.name)}</b><small>${esc(CAST[m.who].name)} · ${esc(trackName(m.track))}</small>
+      <small class="${why ? 'no' : ''}">${esc(status)}</small></div>${why ? '' : `<button data-ms="go:${m.id}">Take me there</button>`}</div>`;
   }
   S.ui.panel.className = 'ms-panel ms-list-panel';
   S.ui.panel.innerHTML = h + '</div><div class="ms-row"><button data-ms="close">Close</button></div>';
@@ -608,7 +607,8 @@ function closePanel() { S.panel = false; S.ui.panel.hidden = true; }
 // The self-driving route goes to the start column; on another map, load it first and place the car there
 function takeMeThere(m, fromMenu) {
   const g = S.g;
-  closePanel();
+  closePanel(); S.run = null; exitStep(); D.q = []; D.cur = null; S.ui.say.hidden = true;
+  if (m.trim === 'lift' && !SIM.PERF[g.cfg.trim].lift) { g.cfg.trim = 'rocket'; g.save(); fromMenu = true; } // this one has to fly
   if (!fromMenu && g.T.def.id === m.track) { g.setFsd(true, startAt(g.T, m)); return; }
   g.cfg.track = m.track; g.cfg.mode = 'free'; S.pending = m.id; g.start();
 }
@@ -689,7 +689,7 @@ function tabHTML() {
     h += `<section class="ms-chap"><header><span class="ms-cn">${ci + 1}</span><div><h3>${esc(c.name)}</h3><small>${cdone} of ${list.length} done</small></div></header>
       <div class="ms-open"><img src="${faceURL(op[0])}" alt=""><p><b>${esc(CAST[op[0]].name)}</b> ${esc(op[1])}</p></div><div class="ms-cards">`;
     for (const m of list) {
-      const why = reason(m), dn = S.sv.done[m.id];
+      const why = reason(m, true), dn = S.sv.done[m.id];
       const medal = dn ? MEDAL_NAME[Object.keys(MEDAL).find(k => MEDAL[k] === dn.rank)] : '';
       h += `<div class="ms-tab-card${dn ? ' done' : ''}"><img src="${faceURL(m.who)}" alt=""><div class="ms-tc-body"><b>${esc(m.name)}</b>
         <small>${esc(CAST[m.who].name)} · <span class="ms-medal-t" style="color:${dn ? MEDAL_COL[dn.rank] : '#737373'}">${esc(medal || 'New')}</span>${dn ? ' · best ' + fmtT(dn.t) : ''}</small>
@@ -773,7 +773,7 @@ MOD.add({
     placeAtStart(m);
     return true;
   },
-  start() { S.panel = false; S.ui.panel.hidden = true; P = null;
+  start() { S.run = null; exitStep(); D.cur = null; D.q = []; S.ui.say.hidden = true; S.ui.obj.hidden = true; S.panel = false; S.ui.panel.hidden = true; P = null; // a restart or another mode ends the mission
     S.opening = S.g.cfg.track === 'island' && S.g.G.mode === 'free' && !S.sv.opened ? { t: 0, i: 0, lineAt: 0 } : null;
     if (S.opening) { S.sv.opened = 1; S.g.store.set('missions', S.sv); } // seen once: never again, even if left early
   },
@@ -785,7 +785,7 @@ MOD.add({
     const g = S.g;
     if (g.G.state !== 'drive') return false;
     if (S.prompt && (k === 'Enter' || k === 'NumpadEnter')) { startIntro(S.prompt.m); return true; }
-    if (S.opening && (k === 'Enter' || k === 'NumpadEnter' || k === 'Escape')) { endOpening(); return true; }
+    if (S.opening && (k === 'Enter' || k === 'NumpadEnter')) { endOpening(); return true; }
     if (k === 'KeyI') { if (S.panel) closePanel(); else openList(); return true; }
     if (k === 'Escape' && S.panel) { closePanel(); return true; }
     // Enter starts a mission from its column. Y is left to the walk plug-in (get out), except that it skips a line.
@@ -793,7 +793,6 @@ MOD.add({
       if (S.prompt) { startIntro(S.prompt.m); return true; } // a start beats a line still typing
       if (D.cur) { advance(); return true; }
     }
-    if (k === 'KeyY' && D.cur) { advance(); return true; }
     return false;
   },
   drive(I) { return S.panel ? FROZEN : I; },
@@ -833,6 +832,7 @@ MOD.add({
       if (edge > 4) S.nearPrev = false;
     }
     P.wx = wx; P.wz = wz; P.air = C.air; P.f = me.flips; P.r = me.rolls; P.x = me.x; P.z = me.z;
+    if (S.run && S.run.wait) { if (D.cur && Math.hypot(me.x - S.run.wait.x, me.z - S.run.wait.z) < 6) { prompt(null); return; } S.run.wait = null; }
     if (S.run) {
       const st = S.st;
       if (st) {
@@ -845,14 +845,15 @@ MOD.add({
       }
       if (S.run) S.run.t += dt;
     }
-    prompt(S.run ? null : nearStart(me));
+    const wk = MOD.by.walk, far = wk && wk.on && Math.hypot(wk.pos.x - me.x, wk.pos.z - me.z) > 10; // on foot, only next to the car
+    prompt(S.run || far ? null : nearStart(me));
   },
   event(name) {
-    if (S.run && S.st && S.st.d.event === name) nextStep();
+    if (S.run && S.st && S.st.d.event === name && !(name === 'selfie' && !(MOD.by.space && MOD.by.space.active))) nextStep();
   },
   frame(dt) {
     fireworksTick(dt);
-    if (!S.ui) return;
+    if (!S.ui) return; document.body.classList.toggle('saying', !S.ui.say.hidden && S.g.G.state === 'drive');
     typeDialog(dt);
     // Icons far away are not drawn: each one is a draw call
     const me = S.g.me;
@@ -878,7 +879,7 @@ MOD.add({
     if (st.p) {
       const dx = st.p.x - C.x, dz = st.p.z - C.z, rel = Math.atan2(dx, dz) - S.g.me.yaw;
       u.arrow.style.display = ''; u.arrow.style.transform = `rotate(${-rel * 180 / Math.PI}deg)`;
-      u.dist.textContent = `${Math.hypot(dx, dz).toFixed(0)} m`;
+      u.dist.textContent = `${Math.hypot(dx, dz).toFixed(0)} m` + (st.d.t === 'deliver' ? `  ·  Coffee ${(100 - run.spill).toFixed(0)}%  ·  ${Math.max(0, st.d.secs - st.t).toFixed(0)} s` : '');
     } else {
       u.arrow.style.display = 'none';
       u.dist.textContent = run.spill > 0 ? `Coffee ${(100 - run.spill).toFixed(0)}%` : '';

@@ -51,7 +51,8 @@ class Racer {
     const grip = e.grip ?? 1; if (this.src) { this.src.prep(T, c.p, grip, e.boost); this.L = this.src.L; this.ready = this.src.ready; this.T = T; } else this.prep(T, c.p, grip, e.boost); const L = this.L, N = T.N, o = c.surf;
     if (c.air) { this.state = 'Landing'; return idle({ soft: true, thr: 0 }); }
     const f = ((o.s/T.ds) % N + N) % N, i = Math.floor(f), j = (i+1)%N, g = f-i, at = A => lerp(A[i], A[j], g), v = Math.max(c.vx, 0), beta = v > 3 ? Math.atan2(c.vy, c.vx) : 0, he = wrapA(c.yaw + beta - (L.yaw[i] + wrapA(L.yaw[j]-L.yaw[i])*g));
-    const lostIt = Math.abs(o.d) > T.def.half + (this.back ? .3 : 4) || Math.abs(he) > (this.back ? .5 : 1.3) || o.i < 0 || (this.back && this.fsd.stuck); if (lostIt || (this.slow > 2.5 && v < 2)) { if (!this.back) { this.back = true; this.fsd.style = 'max'; this.fsd.cruise(1); this.slow = 0; } } else if (this.back) { this.back = false; this.off = o.d - at(L.d); }
+    if (this.back && this.fsd.stuck) { this.fsd.stuck = false; this.fsd.cruise(1); } // no way through: plan again instead of waiting for ever
+    const lostIt = Math.abs(o.d) > T.def.half + (this.back ? .3 : 4) || Math.abs(he) > (this.back ? .5 : 1.3) || o.i < 0; if (lostIt || (this.slow > 2.5 && v < 2)) { if (!this.back) { this.back = true; this.fsd.style = 'max'; this.fsd.cruise(1); this.slow = 0; } } else if (this.back) { this.back = false; this.off = o.d - at(L.d); }
     if (this.back) { this.state = 'Finding the road'; return this.fsd.drive(c, T, { grip, cars: e.cars }, dt); }
     this.state = 'Racing line'; this.slow = v < 2 ? (this.slow || 0) + dt : 0;
     // Traffic: pick the clear side, or follow until there is one

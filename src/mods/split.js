@@ -67,7 +67,7 @@ const SPLIT = (() => {
       g.act2.splitOn = () => { if (start()) g.resume(); }; g.act2.splitOff = () => { stop(); g.resume(); }; },
     get on() { return on; },
     get fps() { return fps; }, get level() { return lvl; }, get car2() { return car2; },
-    start, stop,
+    enable: start, stop, // not called start: that name is the hook every plug-in gets when a drive begins
     begin() { stop(); }, // a new mode or restart ends the split; the pause card can start it again
     unload() { stop(); },
     pauseHtml() {

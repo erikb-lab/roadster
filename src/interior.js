@@ -230,6 +230,7 @@ function build() {
 
   // interior mirror: a cheap rear view, 160 by 48, drawn every third frame on medium and up
   const rt = new THREE.WebGLRenderTarget(160, 48, { depthBuffer: true });
+  rt.texture.repeat.x = -1; rt.texture.offset.x = 1; // a mirror shows the right side on the right
   const mirrorMat = new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false }), dark = new THREE.MeshBasicMaterial({ color: 0x07080a });
   const rounded = (w, h, r) => { const x = w/2, y = h/2, s = new THREE.Shape(); s.moveTo(-x+r, -y); s.lineTo(x-r, -y); s.quadraticCurveTo(x, -y, x, -y+r); s.lineTo(x, y-r); s.quadraticCurveTo(x, y, x-r, y); s.lineTo(-x+r, y); s.quadraticCurveTo(-x, y, -x, y-r); s.lineTo(-x, -y+r); s.quadraticCurveTo(-x, -y, -x+r, -y); return new THREE.ShapeGeometry(s, 8); };
   const mirrorX = -.10, mirrorZ = .09;

@@ -253,6 +253,7 @@ function onBinary(conn, buf) {
   if (!room || !seat || buf.length !== LIMITS.packetBytes + 1 || buf[0] !== 1) return bad(conn);
   const pkt = Buffer.from(buf.subarray(1));
   if (!validPacket(pkt)) return bad(conn);
+  if (Math.abs((pkt.readUInt32BE(0) - now()) | 0) > 4000) pkt.writeUInt32BE(now(), 0); // a wrong clock must not freeze this car on other screens
   seat.pkt = pkt; seat.pktSeq++;
 }
 

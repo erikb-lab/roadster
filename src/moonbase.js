@@ -78,10 +78,10 @@ function add(T) {
   // Off the road an open track reads the road bank only, so the car would drive over craters and the half-pipe as if flat.
   // Here the car gets the land's own height and slope; the sim's ramp terms are already in o.h and o.gx and stay.
   const at = T.at; T.at = (x, z, o) => { at(x, z, o);
-    if (Math.abs(o.d) >= T.def.half) { o.h += T.land(x, z); o.gx += (T.land(x + 1, z) - T.land(x - 1, z))/2; o.gz += (T.land(x, z + 1) - T.land(x, z - 1))/2; }
+    if (Math.abs(o.d) >= T.def.half && Math.abs(o.h - T.land(x, z)) > .02) { o.h += T.land(x, z); o.gx += (T.land(x + 1, z) - T.land(x - 1, z))/2; o.gz += (T.land(x, z + 1) - T.land(x, z - 1))/2; }
     if (Math.abs(z - KICK.z) < KICK.dw && x >= KICK.x0 && x < KICK.x3) { o.h = profile(x); o.gx = slope(x); o.gz = 0; o.surf = 0; }
     return o; };
-  for (const d of BASE) T.addSolid({ x: d.x, z: d.z, hx: d.r*.7, hz: d.r*.7, top: d.r*.8, a: 0 });   // domes
+  for (const d of BASE) T.addSolid({ x: d.x, z: d.z, r: d.r*.98, h: d.r*.8 });   // domes
   T.addSolid({ x: 400, z: -95, hx: 20, hz: 13, top: 12, a: 0 });                                        // rover garage
 }
 
@@ -111,6 +111,7 @@ function draw(T, scene, night) {
   P('b', 400, 5, -95 + 13.2, 30, 8, .4, WARM, 'glow');                            // garage door light
   /* Landed rocket on legs, with a gantry tower */
   for (let k = 0; k < 4; k++) { const a = Math.PI/4 + k*Math.PI/2, lx = 470 + Math.cos(a)*6.5, lz = -205 + Math.sin(a)*6.5; P('c', lx, 4.5, lz, .9, 9, 0, MET); P('c', lx, .2, lz, 3.2, .4, 0, MET); }
+  P('c', 470, 7.6, -205, 14.4, 1.1, 0, MET); P('c', 470, 4.2, -205, 4.4, 5.6, 0, DARK); T.addSolid({ x: 470, z: -205, r: 6.6, h: 44 }); // the legs hold a deck, the engine hangs below it
   P('c', 470, 25, -205, 6, 38, 0, WALL); P('k', 470, 48.5, -205, 6, 9, 0, WALL); P('c', 470, 26, -205, 6.2, 2, 0, RED);
   P('b', 444, 23, -205, 3, 46, 3, STEEL); P('b', 458, 38, -205, 26, 1.6, 1.6, STEEL);
   /* Landing pads with light rings */
@@ -120,7 +121,7 @@ function draw(T, scene, night) {
   /* Mining rig with a conveyor to a hopper */
   P('b', -470, 15, -200, 9, 30, 9, STEEL); P('b', -470, 31, -200, 12, 2, 12, RED); P('c', -476, 14, -200, 1.2, 28, 0, DARK);
   P('b', -380, 3.8, -200, 124, 1.2, 4, DARK); for (let k = 0; k < 7; k++) P('b', -440 + k*20, 1.9, -200, .6, 3.8, .6, STEEL);
-  P('b', -312, 6, -200, 8, 6, 8, RED);
+  P('b', -312, 6, -200, 8, 6, 8, RED); for (const sx of [-1, 1]) for (const sz of [-1, 1]) P('b', -312 + sx*3.4, 1.5, -200 + sz*3.4, .7, 3.2, .7, STEEL); T.addSolid({ x: -312, z: -200, hx: 4, hz: 4, top: 9, a: 0 });
   /* Antenna masts with red beacons, and three radio dishes (animated below) */
   for (const [mx, mz] of [[455, -265], [480, -265], [500, -250]]) { P('c', mx, 14, mz, .7, 28, 0, WALL); P('b', mx, 22, mz, 4, .4, .4, WALL); P('b', mx, 28.6, mz, 1, 1, 1, 0xff3030, 'glow'); }
   const DISHES = [[495, -95], [500, -135], [495, -175]];
@@ -140,7 +141,7 @@ function draw(T, scene, night) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = PIPE.x + sx*PIPE.lx/2, z = PIPE.z + sz*PIPE.wz; P('c', x, 4, z, .3, 8, 0, MET); P('b', x, 8.2, z, .9, .5, .9, 0xe8f6ff, 'glow'); }
 
   /* Boulder fields */
-  for (const [fx, fz, R] of FIELDS) for (let k = 0; k < 60; k++) { const a = hash(fx, fz, k)*Math.PI*2, rr = R*Math.sqrt(hash(fz, fx, k)), x = fx + Math.cos(a)*rr, z = fz + Math.sin(a)*rr, r = .8 + Math.pow(hash(k, fx, fz), 2)*3.2;
+  for (const [fx, fz, R] of FIELDS) for (let k = 0; k < 60; k++) { const a = hash(fx, fz, k)*Math.PI*2, rr = R*Math.sqrt(hash(fz, fx, k)), x = fx + Math.cos(a)*rr, z = fz + Math.sin(a)*rr, r = .8 + Math.pow(hash(k, fx, fz), 2)*3.2; if (r > 1.5) T.addSolid({ x, z, r: r*.85, h: T.land(x, z) + r*.9 });
     P('s', x, T.land(x, z) + r*.25, z, r, r*.7, r*1.1, hash(k, 5, fz) > .5 ? 0xa9a9ad : 0x8c8c92, 'lit', 0, hash(k, fz, 7)*3, 0); }
 
   /* Merged meshes: one lit, one glow, one glass, each with its own fog cap */

@@ -81,7 +81,7 @@ if (typeof module !== 'undefined') module.exports = NETW;
 if (typeof MOD !== 'undefined' && typeof document !== 'undefined') MOD.add((() => {
   const COLOURS = ['#e8111c', '#ffffff', '#2f80ff', '#ffd23f', '#3ddc84', '#b56cff', '#ff8c1a', '#29d3e0', '#ff6fa8', '#9aa3ad'];
   const PHRASES = ['Nice!', 'Wait up', 'Race you', 'Good drift', 'Oops', 'Follow me', 'Hello', 'GG'];
-  const TRACKS = { city: 'City', coast: 'Coast', hub: 'Hub', laguna: 'Laguna', pass: 'Pass', proving: 'Proving ground', spa: 'Spa' };
+  const TRACKS = Object.fromEntries(SIM.TRACKS.map(t => [t.id, t.name])); // every map the game has
   const MODES = { free: 'Free drive together', race: 'Race', tag: 'Stunt tag' };
   const STALE = .5, GONE = 4, TAG_R = 3, CONTACT_R = 2.4;
   const $ = s => document.querySelector(s);
@@ -116,25 +116,30 @@ if (typeof MOD !== 'undefined' && typeof document !== 'undefined') MOD.add((() =
     if (N.url) return normUrl(N.url);
     const typed = N.g.store.get('net.server', '');
     if (typed) return normUrl(typed);
+    if (/\.github\.io$/.test(location.hostname)) return ''; // GitHub Pages only holds files, it cannot run the server
     if (/^https?:$/.test(location.protocol)) return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
     return '';
   }
   function normUrl(u) {
     u = String(u || '').trim().replace(/\/+$/, '').replace(/^http/, 'ws');
+    if (u && !/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u) ? 'ws://' : 'wss://') + u; // typed without http
     if (!/^wss?:\/\/[^/]+/.test(u)) return '';
     return /\/ws$/.test(u) ? u : u + '/ws';
   }
   const name = () => (N.g.store.get('net.name', '') || '').trim().slice(0, 16) || 'Driver';
   function setStatus(s) { N.err = s; const e = $('#netStatus'); if (e) e.textContent = s; }
+  // One socket at a time: an older one that is still connecting is dropped
+  function dropSock() { if (N.sock) { N.sock.hold = true; try { N.sock.close(); } catch {} N.sock = null; } }
   function connect() {
     const url = serverUrl();
     if (!url) { setStatus('Type the server address first'); return; }
-    let opened = false, ws;
+    let opened = false, ws; dropSock();
     try { ws = new WebSocket(url); } catch (e) { setStatus('Cannot reach ' + url); return; }
-    ws.binaryType = 'arraybuffer';
+    ws.binaryType = 'arraybuffer'; N.sock = ws;
     const giveUp = setTimeout(() => { if (!opened) ws.close(); }, 9000);
     setStatus(N.state === 'reconnecting' ? 'Connection lost, reconnecting' : 'Connecting');
     ws.onopen = () => {
+      if (ws.hold || N.state === 'off') { ws.hold = true; ws.close(); return; } // left while it was still connecting
       opened = true; clearTimeout(giveUp); N.ws = ws; N.retry = 0;
       ws.send(JSON.stringify({ t: 'join', code: N.code || N.wantCode, token: N.token, name: name(), colour: N.g.store.get('net.colour', 0) }));
     };
@@ -155,7 +160,7 @@ if (typeof MOD !== 'undefined' && typeof document !== 'undefined') MOD.add((() =
     N.url = null;
     clearTimeout(N.retryT); clearTimeout(N.goT);
     if (connected()) N.ws.send(JSON.stringify({ t: 'leave' }));
-    if (N.ws) { N.ws.hold = true; N.ws.close(); }
+    if (N.ws) { N.ws.hold = true; N.ws.close(); } dropSock();
     N.ws = null; N.state = 'off'; N.code = ''; N.token = ''; N.you = -1; N.players = []; N.results = []; N.it = -1;
     for (const id of [...N.peers.keys()]) dropPeer(id);
     for (const id of [...N.rem.keys()]) dropRemote(id);
@@ -400,7 +405,7 @@ if (typeof MOD !== 'undefined' && typeof document !== 'undefined') MOD.add((() =
     N.cfg = c; N.it = c.mode === 'tag' ? N.it : -1;
     cfg.track = c.track; cfg.laps = c.laps; cfg.mode = c.mode === 'race' ? 'race' : 'free';
     if (g.G.state !== 'menu') g.menu();
-    closeScreen(); g.start();
+    closeScreen(); g.start(); N.raceOn = c.mode === 'race';
   }
 
   // ---- screen ----
@@ -588,11 +593,11 @@ if (typeof MOD !== 'undefined' && typeof document !== 'undefined') MOD.add((() =
     },
     load() {
       if (!N.g.W) return;
-      for (const rec of N.rem.values()) addToScene(rec);
+      for (const rec of N.rem.values()) addToScene(rec); if (N.self_rig) N.g.W.scene.add(N.self_rig.sp);
       N.mapC = null;
     },
     start() { N.playing = true; wrapToys(); },
-    stop() { N.playing = false; N.sticky = false; renderTab(); },
+    stop() { N.raceOn = false; N.playing = false; N.sticky = false; renderTab(); },
     nopause() { return N.state === 'lobby'; }, // losing focus must not freeze the car for the others
     act(code) {
       if (code !== 'NetPlayers' || N.state !== 'lobby') return false;
@@ -632,20 +637,22 @@ if (typeof MOD !== 'undefined' && typeof document !== 'undefined') MOD.add((() =
       if (performance.now() > N.tabT) { N.tabT = performance.now() + 250; renderTab(); }
     },
     done(title, rows) {
-      if (N.state === 'lobby' && N.g.cfg.mode === 'race' && connected()) send({ t: 'result', ms: Math.round(N.g.G.t * 1000) });
+      if (N.state === 'lobby' && N.raceOn && connected()) { N.raceOn = false; send({ t: 'result', ms: Math.round(N.g.G.t * 1000) }); }
     },
-    netToy(from, d) { /* other plug-ins can place a remote toy: d is what the sender's onPlace produced */ },
+    netToy(from, d) { // a friend placed a toy on the map we are both on
+      const t = MOD.by.toys; if (!t || !d || d.map !== N.g.G.track || !N.playing || ![d.x, d.z, d.yaw].every(Number.isFinite)) return;
+      t.place(String(d.k), d.x, d.z, d.yaw, true);
+    },
   };
   // Toys placed by the toys plug-in are sent reliably (as a chat-style message over the server socket).
   function wrapToys() {
     const toys = MOD.by.toys;
-    if (!toys || typeof toys.onPlace !== 'function' || toys.netWrapped) return;
-    const orig = toys.onPlace;
-    toys.onPlace = function (...a) { const r = orig.apply(this, a); if (N.state === 'lobby') send({ t: 'toy', d: a[0] }); return r; };
+    if (!toys || !Array.isArray(toys.onPlace) || toys.netWrapped) return;
+    toys.onPlace.push(d => { if (N.state === 'lobby' && N.playing) send({ t: 'toy', d: { ...d, map: N.g.G.track } }); });
     toys.netWrapped = true;
   }
   function serverOk() {
     if (serverUrl()) return true;
-    setStatus('Type the server address first'); return false;
+    setStatus(/\.github\.io$/.test(location.hostname) ? 'This page has no game server. Type your server\'s address in the box, for example your Render address' : 'Type the server address first'); return false;
   }
 })());

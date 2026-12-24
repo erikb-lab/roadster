@@ -41,14 +41,14 @@ MOD.add({
   spawn() {
     const g = this.g, walk = MOD.by.walk, me = g.me;
     if (!walk || !walk.makePerson || !me) return;
-    this.person = walk.makePerson(g.cfg.look || 'casual', g.cfg.outfit | 0, g.cfg.hair | 0);
+    this.person = walk.makePerson(walk.look ? walk.look() : g.cfg.look || 'casual', g.cfg.outfit | 0, g.cfg.hair | 0);
     const rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw), fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
     this.person.position.set(me.x + rx*2.1, g.T.at(me.x + rx*2.1, me.z + rz*2.1, { i: -1 }).h, me.z + rz*2.1);
-    this.person.rotation.y = me.yaw - Math.PI/2; g.W.scene.add(this.person); this.pt = 0; this.pIdx = 0;
+    this.person.rotation.y = me.yaw - Math.PI/2; g.W.scene.add(this.person); this.pt = 0; this.pIdx = this.pIdx || 0; this.pbtn.textContent = 'Pose: ' + this.POSES[this.pIdx];
   },
   unspawn() { if (this.person) { this.g.W.scene.remove(this.person); this.person = null; } },
   cyclePose() { const P = this.POSES; this.pIdx = ((this.pIdx || 0) + 1) % P.length; this.pbtn.textContent = 'Pose: ' + P[this.pIdx]; },
-  setTime(t) { const g = this.g; g.cfg.time = t; this.tbtn.forEach(b => b.classList.toggle('on', b.textContent.toLowerCase() === t)); g.show(); if (g.me) this.tgt = { x: g.me.x, y: 0, z: g.me.z }; },
+  setTime(t) { const g = this.g; g.cfg.time = t; this.tbtn.forEach(b => b.classList.toggle('on', b.textContent.toLowerCase() === t)); g.rebuild(); if (this.person) { this.person = null; this.spawn(); } if (g.me) this.tgt = { x: g.me.x, y: 0, z: g.me.z }; },
   setFilt(i) { this.filt = i; this.fbtn.forEach((b, j) => b.classList.toggle('on', j === i)); const c = document.getElementById('c'); c.style.filter = this.FILTERS[i][1]; },
   toggle() {
     const g = this.g, me = g.me; if (!me) return;
@@ -88,7 +88,7 @@ MOD.add({
       x.fillStyle = '#e8111c'; x.fillRect(0, y, o.width, 3);
       if (hi) g.pr = prev;
       o.toBlob(async blob => {
-        if (!blob) return g.say('Could not make the picture');
+        if (!blob) return g.say('Could not make the picture'); if (MOD.by.missions) MOD.by.missions.event('selfie');
         if (mode === 'save') { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'roadster-' + Date.now() + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); g.say('Saved PNG'); return; }
         try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); g.say('Copied to clipboard'); }
         catch (e) { g.say('Copy blocked by the browser: use Save PNG'); }

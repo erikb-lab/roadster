@@ -225,7 +225,7 @@ function build(R, T, opt) {
   const gr = tm.night ? { con: 1.08, sat: .92, grain: .016, vig: .5, tint: [.95, .99, 1.06] } : opt.time === 'sunset' ? { con: 1.1, sat: 1.14, grain: .012, vig: .46, tint: [1.04, .98, .92] } : { con: 1.05, sat: 1.06, grain: .01, vig: .36, tint: [1, 1, .98] };
   if (we.grey > .4) { gr.sat *= .8; gr.con = 1 + (gr.con - 1) * .5; } POST.setGrade(gr); POST.setGlow(q > 0); POST.warm(R);
   LIGHTBAKE.attach(S); LIGHTBAKE.setK(tm.night ? [.85, 1, 0] : opt.time === 'sunset' ? [.85, .45, .3] : [.85, 0, .45]); W.bake = LIGHTBAKE.bake(T, S);
-  W.dispose = () => { S.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); W.env.dispose(); };
+  W.dispose = () => { S.traverse(o => { if (o.isInstancedMesh || (o.isLight && o.dispose)) o.dispose(); /* a light holds its shadow map */ if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); W.env.dispose(); };
   return W;
 }
 return { build, TIMES, WEATHER, label, glow };

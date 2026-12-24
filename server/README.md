@@ -6,7 +6,7 @@ Up to 10 people drive in one room. The server has no dependencies and needs Node
 
 1. Open a terminal in this `server` folder.
 2. Start it: `./start-lan.sh` on Mac or Linux, or double-click `start-lan.bat` on Windows.
-   The first run builds the game file (`roadster.html`) with Python 3. Without Python, run `node ../build-for-render.js` once from the project root.
+   The first run builds the game file (`roadster.html`) with Python 3. Without Python, run `node build-for-render.js` once from the project root.
 3. The window prints addresses such as `http://192.168.1.20:8080/`.
 4. Open the first address on the computer that runs the server. On other devices on the same Wi-Fi, open the address with the same first numbers.
 5. One player presses Host a drive. Others press Join and type the 4 letter code, or open the invite link.

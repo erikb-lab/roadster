@@ -8,12 +8,12 @@
 .ms-name { color: #ff4650; font-size: 13px; font-weight: 650; letter-spacing: .02em; }
 .ms-text { font-size: 17px; line-height: 1.3; min-height: 44px; }
 .ms-hint { font-size: 11px; color: #a3a3a3; }
-.ms-obj { position: fixed; top: 178px; left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: none;
+.ms-obj { position: fixed; top: 150px; left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: none;
   display: flex; align-items: center; gap: 8px; max-width: min(460px, calc(100% - 200px)); color: #fff;
   font-size: 14px; font-weight: 600; text-shadow: 0 0 3px #000; white-space: nowrap; }
 .ms-arrow { width: 22px; height: 22px; flex: none; fill: #e8111c; stroke: #000; stroke-width: .8; }
 .ms-otext { overflow: hidden; text-overflow: ellipsis; }
-.ms-dist { color: #ff4650; font-variant-numeric: tabular-nums; }
+.ms-dist { color: #fff; font-variant-numeric: tabular-nums; }
 .ms-prompt { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 20; min-height: 44px; padding: 10px 18px;
   background: #000; color: #fff; border: 1px solid #e8111c; border-radius: 12px; font-weight: 600; font-size: 15px; cursor: pointer;
   touch-action: manipulation; }
@@ -90,3 +90,19 @@
 .ms-cast figure { margin: 0; text-align: center; }
 .ms-cast img { width: 64px; height: 64px; border-radius: 10px; display: block; }
 .ms-cast figcaption { color: #a3a3a3; font-size: 12px; margin-top: 4px; }
+
+/* While somebody talks, the big messages move below the box */
+.saying #msg{top:calc(62px + 24vh)}
+.saying #alt{top:calc(70px + 20vh)}
+
+/* On foot the prompt names only the mission */
+.onfoot #ms-prompt .ms-ykey{display:none}
+
+/* The goal line needs a dark plate to be readable against any sky */
+.ms-obj{background:rgba(0,0,0,.72);border-radius:8px;padding:6px 12px}
+body:has(#ms-obj:not([hidden])) #msg{top:calc(120px + 20vh)}
+
+@media (max-height:520px){.saying #msg{opacity:0!important}}
+
+/* Cards come first: the talk box, prompt and goal line wait behind them */
+body:has(#card:not(.hide)) :is(#ms-say,#ms-prompt,#ms-obj){display:none!important}

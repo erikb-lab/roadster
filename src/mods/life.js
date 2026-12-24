@@ -143,7 +143,7 @@ const LIFE = (() => {
   // Tries each offset (metres from the player) in turn; if none is clear, parks the car well out of the way and lets it come round later
   function placeOK(c, offs) {
     const tryAt = list => { for (const off of list) if (slotOK(c, wrap(player.s + off), c.lane)) { place(c, off); c.off = false; return true; } return false; };
-    if (tryAt(offs) || tryAt(Array.from({ length: 40 }, (_, k) => -330 + k*660/39))) return;
+    if (tryAt(offs)) return;
     c.off = true; c.offT = .5; c.v = 0; c.s = wrap(player.s + 900); c.pushT = 0; c.dvl = 0; // no clear spot: wait out of sight and try again
   }
   const offs = (a, b, k = 12) => Array.from({ length: k }, () => near(a, b));
@@ -154,7 +154,7 @@ const LIFE = (() => {
       const park = i < np, dir = i % 2 ? 1 : -1, type = pickW(WT), c = makeCar(0, type, 0, 0, dir);
       if (TYPES[type].name === 'duck car') c.paint = DUCK;
       c.park = park; c.lane = park ? (i % 4 < 2 ? 1 : -1)*(T.half - .95) : dir > 0 ? -lanes() : lanes();
-      placeOK(c, park ? offs(-40, 260) : dir > 0 ? offs(-30, 260) : offs(60, 280)); traffic.push(c);
+      placeOK(c, park ? offs(45, 260) : dir > 0 ? offs(45, 280) : offs(70, 300)); traffic.push(c);
     }
     return traffic;
   }
@@ -197,13 +197,13 @@ const LIFE = (() => {
   function stepTraffic(dt) {
     const hv = vmaxOf(T), lim = T.half - 1.2, me = player; bubCool -= dt; uncrowd(dt);
     for (const c of traffic) {
-      if (c.off) { if ((c.offT -= dt) <= 0 && me.on) { c.offT = .5; placeOK(c, offs(-200, 240, 6)); } continue; }
+      if (c.off) { if ((c.offT -= dt) <= 0 && me.on) { c.offT = .5; placeOK(c, offs(270, 390, 6)); } continue; }
       c.cool -= dt; c.honkT -= dt; c.nohit -= dt; c.bubT -= dt; c.pushT -= dt;
       if (c.hit > 0) { hitStep(c, dt); continue; }
       if (c.dvl) { c.dvl *= Math.exp(-5*dt); if (Math.abs(c.dvl) < .02) c.dvl = 0; c.d += c.dvl*dt; }
       if (c.pushT <= 0) c.tgt = c.lane;
       c.d = clampN(c.d + clampN(c.tgt - c.d, -1.8*dt, 1.8*dt), -lim, lim);
-      if (c.park) { if (me.on && Math.abs(rel(c.s - me.s)) > 320) placeOK(c, offs(-40, 260)); continue; }
+      if (c.park) { if (me.on && Math.abs(rel(c.s - me.s)) > 400) placeOK(c, offs(290, 390)); continue; }
       const [gap, lv] = leader(c), v0 = Math.min(c.v0, hv[idx(c.s)]);
       let a = idm(c.v, v0, gap, c.v - lv); if (c.brakeT > 0) { c.brakeT -= dt; a = Math.min(a, -2.5); }
       if (me.on) { // honk for a close pass, and count near misses for the missions and the score
@@ -214,7 +214,7 @@ const LIFE = (() => {
       }
       c.v = Math.max(0, c.v + a*dt); c.s = wrap(c.s + c.dir*c.v*dt);
       // Cars that fall far behind the player come round again: forward cars from behind, oncoming cars from ahead
-      if (me.on) { const o = rel(c.s - me.s); if (c.dir > 0 ? (o > 280 || o < -340) : (o < -280 || o > 340)) placeOK(c, c.dir > 0 ? (o > 0 ? offs(-200, -60) : offs(120, 240)) : offs(160, 280)); }
+      if (me.on) { const o = rel(c.s - me.s); if (c.dir > 0 ? (o > 390 || o < -360) : (o < -300 || o > 420)) placeOK(c, c.dir > 0 ? (o > 0 ? offs(-260, -120) : offs(290, 380)) : offs(300, 400)); }
     }
     // Cars that overlap sideways are pushed apart by weight: the lighter one moves more. Both hold still briefly, so they do not shake.
     for (let i = 0; i < traffic.length; i++) { const a = traffic[i]; if (a.hit > 0) continue;
@@ -234,7 +234,7 @@ const LIFE = (() => {
     c.hvy -= 18*dt; c.hy += c.hvy*dt; if (c.hy < 0) { c.hy = 0; c.hvy = Math.abs(c.hvy)*.35; }
     if (c.hit > 0) return;
     c.hy = 0; c.w = 0; c.hx = c.hz = 0;
-    if (c.kind === 0) placeOK(c, c.dir > 0 ? offs(-200, -60) : offs(160, 280));
+    if (c.kind === 0) placeOK(c, c.dir > 0 ? offs(-260, -120) : offs(300, 400));
     else { c.block = false; c.role = 2; fromWorld(c); c.d = clampN(c.d, -(T.half - 1.2), T.half - 1.2); c.v = 0; toWorld(c); }
   }
 
@@ -327,9 +327,11 @@ const LIFE = (() => {
     c.peak = Math.max(c.peak, c.heat);
     if (c.stuck >= 3) endChase('busted'); else if (c.esc >= 8) endChase('escaped');
   }
+  const nbOf = c => c.t > g.store.get('life.best', 0);
   function endChase(how) {
-    const c = chase; if (!c) return; chase = null; cops = []; heli = null; setSiren(false); clearStrip();
+    const c = chase, ms = MOD.by.missions && MOD.by.missions.state, own = !!(ms && ms.run && ms.st && ms.st.d.t === 'police'); if (!c) return; chase = null; cops = []; heli = null; setSiren(false); clearStrip();
     for (const f of mod.onEnd) try { f(how); } catch (e) { console.error('life onEnd', e); }
+    if (own) { hudEl.style.display = 'none'; if (nbOf(c)) g.store.set('life.best', c.t); return; } // the mission shows its own result
     const best = g.store.get('life.best', 0), nb = c.t > best; if (nb) g.store.set('life.best', c.t);
     const title = how === 'busted' ? 'Busted' : how === 'escaped' ? 'Clean getaway' : 'Gave up';
     const note = how === 'busted' ? pick(CHASE_TEXT) : how === 'escaped' ? 'Out of sight for 8 seconds.' : 'You pulled over on your own terms.';
@@ -437,7 +439,8 @@ const LIFE = (() => {
       // Traffic is only drawn on the roads
       updateMeshes(dt, G.t);
       bubbleStep(dt);
-      if (chase) { sirenUpdate(performance.now()/1000); hudT -= dt; if (hudT <= 0) { hudT = .1; hudEl.style.display = 'block';
+      if (chase && G.state !== 'drive') { if (sirenN && AUDIO.ctx) sirenN.gain.gain.setTargetAtTime(0, AUDIO.ctx.currentTime, .05); hudEl.style.display = 'none'; hudT = 0; } // quiet while paused
+      else if (chase) { sirenUpdate(performance.now()/1000); hudT -= dt; if (hudT <= 0) { hudT = .1; hudEl.style.display = 'block';
         const n = clampN(Math.round(chase.heat), 1, 5); hudEl.textContent = `Police ${'★'.repeat(n)}${'☆'.repeat(5 - n)}  ${Math.round(chase.t)} s` + (chase.esc > 0 ? `  ·  hidden ${Math.min(8, Math.round(chase.esc))}/8` : ''); } }
       lmat.uniforms.uScale.value = g.R.domElement.height/(2*Math.tan(g.cam.fov*Math.PI/360));
     },

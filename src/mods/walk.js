@@ -280,7 +280,8 @@
   // ---- terrain and solids ---------------------------------------------------
   let g = null, mod = null, person = null, crowd = null, WK = null, WKX = null, tBtn = null, wBtn = null;
   const ob = { i: -1 };
-  const groundRaw = (x, z) => g.T.at(x, z, ob).h;
+  // The road search starts from the last answer, so a far jump starts afresh. Walker and crowd each keep their own memory (o)
+  const groundRaw = (x, z, o = ob) => { if (!(Math.abs(x - o.lx) < 6 && Math.abs(z - o.lz) < 6)) o.i = -1; o.lx = x; o.lz = z; return g.T.at(x, z, o).h; };
   // Highest solid top under (x, z) that the feet can reach, at most max above y
   function solidTop(x, z, y, max) {
     const L = g.T.solidsAt(x, z); let best = -1e9; if (!L) return best;
@@ -290,7 +291,7 @@
     }
     return best;
   }
-  const groundAt = (x, y, z) => Math.max(groundRaw(x, z), solidTop(x, z, y, .45));
+  const groundAt = (x, y, z, o) => Math.max(groundRaw(x, z, o), solidTop(x, z, y, .45));
   // Push the body (radius rad) out of solids that are too tall to step onto
   function pushOut(p, rad) {
     const L = g.T.solidsAt(p.x, p.z); if (!L) return;
@@ -417,7 +418,7 @@
     for (const q of crowd.people) {
       if (!q.live) continue;
       const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz);
-      q.gyT -= dt; if (q.gyT <= 0) { q.gyT = .25; q.gy = q.crew ? groundAt(q.x, 20, q.z) : groundRaw(q.x, q.z); }
+      q.gyT -= dt; if (q.gyT <= 0) { q.gyT = .25; q.ob = q.ob || { i: -1 }; q.gy = q.crew ? groundAt(q.x, 20, q.z, q.ob) : groundRaw(q.x, q.z, q.ob); }
       q.clock += dt;
       // A fast car ahead or beside: dive out of its way. It can never hit anyone
       if (q.mode === 'wander' && speed > 3.5 && d < CAR_DANGER && dx*fx + dz*fz > -2) {
@@ -523,7 +524,7 @@
   function enterCar() {
     if (W8.jet) { // back into the car from the jet pack
       if (Math.hypot(P.x - g.me.x, P.z - g.me.z) > 6 || Math.abs(P.y - g.me.y) > 6) return false;
-      W8.jet = false; setOnFoot(false); doorSound(); g.say('Back in', 'Pilot seat', 1.2); return true;
+      W8.jet = false; setOnFoot(false); applyLook(); doorSound(); g.say('Back in', 'Pilot seat', 1.2); return true;
     }
     if (!W8.on || W8.mode !== 'walk' || !carSlow() || carDist(P.x, P.z) > 4.2) return false;
     const d = carDoor(); W8.from = { x: P.x, z: P.z }; W8.to = { x: d.x, z: d.z }; W8.mode = 'enter'; W8.el = 0; doorSound(); return true;
@@ -694,11 +695,12 @@ function whistle() {
   function startEmote(n) { if (!P.grounded || P.swim || hs0(P) > .3 || P.rag || P.jumpWait > 0) return; P.emote = { n, t: 0 }; }
   // The help line shows for the first two times you get out
   const helpLeft = () => (g.store.get('walk.exits', 0) | 0) <= 2;
+  const yKey = () => navigator.getGamepads && [...navigator.getGamepads()].some(p => p && p.connected) ? 'Press left stick' : 'Y';
   function hintText() {
-    if (!W8.on) return carSlow() && g.G.mode === 'free' && !g.me.air ? (document.body.classList.contains('tch') ? 'Get out' : 'Y: get out') : '';
+    if (!W8.on) return carSlow() && g.G.mode === 'free' && !g.me.air ? (document.body.classList.contains('tch') ? 'Get out' : yKey() + ': get out') : '';
     if (W8.mode !== 'walk') return '';
-    if (carSlow() && carDist(P.x, P.z) < 4.2) return document.body.classList.contains('tch') ? 'Get in' : 'Y: get in';
-    const u = nearUse(); return u ? (document.body.classList.contains('tch') ? u.label : 'Y: ' + u.label) : '';
+    if (carSlow() && carDist(P.x, P.z) < 4.2) return document.body.classList.contains('tch') ? 'Get in' : yKey() + ': get in';
+    const u = nearUse(); return u ? (document.body.classList.contains('tch') ? u.label : yKey() + ': ' + u.label) : '';
   }
   function applyLook() {
     if (!person) return;
@@ -766,7 +768,7 @@ function whistle() {
     },
     load() {
       if (!g.T) return;
-      ob.i = -1; // the height hint belongs to the track before; a new track starts a fresh search
+      ob.i = -1; if (crowd) for (const q of crowd.people) q.ob = null; // the height hint belongs to the track before; a new track starts a fresh search
       if (!person.parent) g.W.scene.add(person);
       person.visible = W8.on;
       applyLook();
@@ -784,14 +786,15 @@ function whistle() {
       if (prints && prints.parent) prints.parent.remove(prints);
       W8.on = false; W8.whistle = false; W8.arrive = false; document.body.classList.remove('onfoot');
     },
-    start() { W8.on = false; W8.whistle = false; W8.arrive = false; setOnFoot(false); },
-    stop() { W8.on = false; W8.whistle = false; W8.arrive = false; setOnFoot(false); },
+    start() { W8.out = 0; W8.on = false; W8.whistle = false; W8.arrive = false; setOnFoot(false); },
+    stop() { W8.out = 0; W8.on = false; W8.whistle = false; W8.arrive = false; setOnFoot(false); },
     act(k) {
+      if (k === 'Escape' || k === 'KeyP') return; // pause always works
       if (k === 'KeyQ') { honk(); return; }
       if (g.G.mode !== 'free' || g.G.over) return;
       // A mission start on the prompt wins the Y key over the walker's talk and get-in (missions owns Y and Enter there)
       if (k === 'KeyY' && W8.on) { const mp = document.getElementById('ms-prompt'); if (mp && !mp.hidden && !mp.classList.contains('off') && !nearUse()) return false; }
-      if (!W8.on) { if (k === 'KeyY') { if (!carSlow() && !inOrbit()) g.say('Stop first', 'Get out when the car is slow', 1.4); else exitCar(); return true; } return; }
+      if (!W8.on) { if (k === 'KeyY') { if (inOrbit() || carSlow()) exitCar(); else if (g.me.air && g.me.hgt > 1) g.say('Land first', 'Then Y gets you out', 1.4); else { W8.out = 14; if (g.auto) g.setAuto(false); if (g.fsdOn) g.setFsd(false); g.say('Stopping', 'You get out when the car stands', 1.4); } return true; } return; }
       if (W8.ride != null && k === 'KeyY') { rideEnd(); return true; }
       if (W8.mode !== 'walk') return true;
       switch (k) {
@@ -814,7 +817,9 @@ function whistle() {
       I.steer = 0; I.analog = false; I.hand = false; I.hover = false; I.down = false; I.spin = false; I.ty = 0; I.rx = 0; I.ry = 0; I.boost = false;
       I.brk = 0; I.thr = W8.whistle && carDist(P.x, P.z) > 14 ? 1 : 0; // a whistled car drives itself and lets go of the gas 14 m out, to brake in
     },
+    look: () => currentLook(),
     drive(I) {
+      if (W8.out > 0) return BR; // the car brakes to a stand, then you get out
       if ((W8.on && !W8.whistle) || W8.arrive) { BR.fan = I.fan; BR.refill = I.refill; BR.freeLift = I.freeLift; return BR; }
     },
     cam(dt) {
@@ -823,7 +828,8 @@ function whistle() {
     },
     frame(dt) {
       updateCrowd(dt);
-      if (W8.jet && !inOrbit()) { W8.jet = false; setOnFoot(false); }  // orbit ended while floating: the car takes you back
+      if (W8.out > 0 && g.G.state === 'drive') { W8.out -= dt; if (!g.me.air) g.me.vx -= Math.sign(g.me.vx)*Math.min(Math.abs(g.me.vx), 9*dt); /* also stops on ice and on the Moon */ if (W8.on || g.K.KeyW || g.K.ArrowUp) W8.out = 0; else if (carSlow()) { W8.out = 0; exitCar(); } }
+      if (W8.jet && !inOrbit()) { W8.jet = false; setOnFoot(false); applyLook(); }  // orbit ended while floating: the car takes you back
       if (W8.arrive && Math.abs(g.me.vx) < .3) W8.arrive = false; // the car has stopped, so it can drive again
       // Gamepad edges: Y (button 10) gets in or out, A jumps
       const pd = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
@@ -834,7 +840,7 @@ function whistle() {
         W8.gpY = y; W8.gpA = a;
       }
     },
-    info() { if (W8.on) { const h = hintText(), help = helpLeft() ? '<small class="wkhelp">WASD walk, Shift run, Space jump</small>' : ''; return '<b>On foot</b>' + (h ? '<small>' + h + '</small>' : '') + help + '<small class="wkemo">1 wave, 2 dance, 3 robot, 4 point, 5 sit, 6 flex</small>'; } },
+    info() { if (W8.on) { const h = hintText(), help = W8.jet ? '<small class="wkhelp">WASD fly, Space up, X down, Shift faster</small>' : helpLeft() ? '<small class="wkhelp">WASD walk, Shift run, Space jump</small>' : ''; return '<b>On foot</b>' + (h ? '<small>' + h + '</small>' : '') + help + '<small class="wkemo">1 wave, 2 dance, 3 robot, 4 point, 5 sit, 6 flex</small>'; } },
     hud() {
       const free = g.G.mode === 'free' && g.G.state === 'drive';
       if (WK) WK.classList.toggle('hide', !W8.on);
@@ -845,7 +851,7 @@ function whistle() {
         document.getElementById('wkg').textContent = me.p.thrust ? (me.tank*me.p.tank).toFixed(0) + ' L' : 'None';
         document.getElementById('wkh').textContent = helpLeft() ? 'E push, G whistle, R jump to car' : '';
       }
-      const hx = free && !W8.on ? hintText() : '';
+      const hx = free && !W8.on && !document.body.classList.contains('building') && !(MOD.by.missions && MOD.by.missions.state && MOD.by.missions.state.panel) && !(document.getElementById('ms-prompt') || { hidden: true }).hidden === false ? hintText() : ''; // the mission prompt already names the key
       WKX.className = hx ? '' : 'hide'; WKX.textContent = hx;
     },
     done() {},

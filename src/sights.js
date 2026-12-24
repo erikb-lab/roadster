@@ -43,7 +43,7 @@ function site(x, z, ry, y, out) {
 
 // Shared pieces. A house is walls on a stone plinth, eaves over a hip roof, windows and a door on its front (+v) face, a chimney.
 const house = (k, u, v, w, d, hh, wall, roof) => {
-  k.box(u, v, 0, w + .3, .4, d + .3, 0x8a847c); k.box(u, v, .4, w, hh, d, wall); k.roof(u, v, hh + .4, w + 1.6, d + 1.6, 2.4, roof);
+  k.block(u, v, w/2, d/2, hh + .4); k.box(u, v, 0, w + .3, .4, d + .3, 0x8a847c); k.box(u, v, .4, w, hh, d, wall); k.roof(u, v, hh + .4, w + 1.6, d + 1.6, 2.4, roof);
   const n = Math.max(1, Math.round(w/2.6)); for (let i = 0; i < n; i++) { const wu = u - w/2 + (i + .5)*w/n, wh = hh*.62; k.box(wu, v + d/2 + .02, wh, 1.5, 1.7, .12, 0xf2efe6); k.box(wu, v + d/2 + .09, wh, 1, 1.25, .1, 0x1d2a38); k.lamp(wu, v + d/2 + .2, wh, 0xffc070, 3); }
   k.box(u - w*.25, v + d/2 + .05, .4, 1.1, 2.1, .14, 0x5a3a26); k.box(u + w*.3, v - d*.2, hh + 1.6, .8, 3, .8, 0x6b6a66);
 };
@@ -120,7 +120,7 @@ const KINDS = {
     { R: 12, f: k => { k.cyl(0, 0, 0, 4.5, 8, 0xe9ecef, 10); k.ball(0, 0, 8, 4.6, 0xd6dde6, .6); k.solid(0, 0, 4.5, 8); k.lamp(0, 0, 14, 0xffe6a0, 4); } },
     { R: 18, f: k => { // race paddock: tents and trucks
       for (const [u, v, c] of [[-9, -6, 0xd8232a], [-3, -6, 0xf2f2f2], [3, -6, 0x1f5fbf]]) { k.box(u, v, 0, 4, .1, 5, 0x6b7480); k.roof(u, v, 0, 4, 5, 2.5, c); k.box(u, v + 2.6, .1, 2.2, 1.6, .1, 0x2b3038); }
-      k.box(6, 5, 0, 3, 3.2, 9, 0xe9ecef); k.box(6, 1, 0, 3, 2.4, 3, 0xd8232a); k.box(-8, 6, 0, 3, 3.5, 12, 0x1f5fbf); k.block(-8, 6, 1.5, 6, 3.5); } },
+      k.block(6, 3.5, 1.5, 6, 3.2); k.box(6, 5, 0, 3, 3.2, 9, 0xe9ecef); k.box(6, 1, 0, 3, 2.4, 3, 0xd8232a); k.box(-8, 6, 0, 3, 3.5, 12, 0x1f5fbf); k.block(-8, 6, 1.5, 6, 3.5); } },
     { R: 10, f: k => { for (let r = 0; r < 2; r++) for (let c = 0; c < 10; c++) for (let l = 0; l < 2; l++) k.cyl(-9 + c*2, -1.5 + r*1.6, l*.5, .55, .5, 0x222428, 8, .45); k.block(0, 0, 10, 1.6, 1.1); } },
     { R: 6, f: (k, clr, r) => { // sponsor arch with made-up names
       k.box(-3, 0, 0, .5, 4, .5, 0x5a4330); k.box(3, 0, 0, .5, 4, .5, 0x5a4330); k.box(0, 0, 3.9, 6.6, .8, .6, 0x2b3038);
@@ -130,7 +130,7 @@ const KINDS = {
       for (const [u, v, c] of [[-6, -5, 0xf2f2f2], [5, 4, 0xd8232a], [-2, 8, 0x1f5fbf]]) { k.box(u, v, .2, 4, .8, 1.6, c); k.box(u - .6, v, 1, 1.8, .8, 1.3, 0xf2f2f2); k.cyl(u + .5, v, 1, .07, 4, 0xc9ccd0, 4); }
       house(k, -20, -6, 6, 5, 5, 0xf2efe6, 0x8f3d2a); house(k, -20, 6, 5, 5, 4, 0xe9ddc2, 0x3f5a7a); house(k, 17, -8, 5, 6, 6, 0xf2b41c, 0x8f3d2a); } },
     { R: 16, f: (k) => { // old mission church with a bell tower
-      k.box(0, 0, 0, 8, 9, 18, 0xf2efe6); k.roof(0, 0, 9, 9, 19, 2.6, 0xb8532a); k.box(0, -12, 0, 4.5, 16, 4.5, 0xf2efe6); k.roof(0, -12, 16, 5.3, 5.3, 3, 0x8f3d2a); k.box(0, -12, 22.6, .25, 3, .25, 0x2b3038); k.box(0, -12, 23.6, 1.6, .25, .25, 0x2b3038);
+      k.block(0, 0, 4, 9, 9); k.block(0, -12, 2.25, 2.25, 16); k.box(0, 0, 0, 8, 9, 18, 0xf2efe6); k.roof(0, 0, 9, 9, 19, 2.6, 0xb8532a); k.box(0, -12, 0, 4.5, 16, 4.5, 0xf2efe6); k.roof(0, -12, 16, 5.3, 5.3, 3, 0x8f3d2a); k.box(0, -12, 22.6, .25, 3, .25, 0x2b3038); k.box(0, -12, 23.6, 1.6, .25, .25, 0x2b3038);
       for (let i = 0; i < 3; i++) k.box(-3.6, -7 + i*6, 2, .8, 2.4, 1.4, 0x3a2e26); k.box(0, 9.5, 0, .4, 3, .4, 0x9a6e44); k.lamp(0, -12, 13, 0xffc070, 4); } },
   ],
   spa: [
@@ -141,27 +141,28 @@ const KINDS = {
       for (const [u, v, w, d] of [[0, -25, 52, 2.6], [0, 25, 52, 2.6], [-25, 0, 2.6, 52], [25, 0, 2.6, 52]]) k.box(u, v, -.1, w, .3, d, water); // moat ring
       k.box(0, 23.5, .05, 6, .4, 4.4, D); // bridge over the moat at the gate
       k.box(0, -18, 0, 40, 10, 1.8, W); k.box(0, 18, 0, 40, 10, 1.8, W); k.box(-20, 0, 0, 1.8, 10, 36, W); k.box(20, 0, 0, 1.8, 10, 36, W);
+      k.block(0, -18, 20, .9, 10); k.block(-20, 0, .9, 18, 10); k.block(20, 0, .9, 18, 10); k.block(-12.75, 18, 7.25, .9, 10); k.block(12.75, 18, 7.25, .9, 10); k.block(0, 0, 7, 7, 20); // walls and keep are solid, the gate is open
       battle(0, -18, 40, true); battle(0, 18, 40, true); battle(-20, 0, 36, false); battle(20, 0, 36, false);
       slits(0, -18.9, 40, true); slits(0, 18.9, 40, true); slits(-20.9, 0, 36, false); slits(20.9, 0, 36, false);
       k.box(-12, 18.95, 6.5, 2.2, 3.6, .1, 0x1f5fbf); k.box(12, 18.95, 6.5, 2.2, 3.6, .1, 0xd8232a); // banners on the south wall
       for (const [u, v] of [[-20, -18], [20, -18], [-20, 18], [20, 18]]) { k.cyl(u, v, 0, 3.6, 22, Lt, 10); k.cyl(u, v, 21.4, 4, 1.2, D, 10); k.cone(u, v, 22.6, 4.4, 8, roofC, 10); k.solid(u, v, 3.6, 22); flag(k, u, v, 30.6, [0xd8232a, 0xf2b41c][(u > 0) + (v > 0) & 1]); }
       k.box(0, 0, 0, 14, 20, 14, Lt); k.roof(0, 0, 20, 15, 15, 4, roofC); for (let i = 0; i < 4; i++) for (const h of [6, 12]) { k.box(-6 + i*4, -7.05, h, 1, 2.6, .2, win); k.lamp(-6 + i*4, -7.05, h, lit, 3); }
       k.box(-7.5, 18.2, 0, 4, 12, 3.6, Lt); k.box(7.5, 18.2, 0, 4, 12, 3.6, Lt); k.box(0, 18.2, 9, 19, 5, 3.6, Lt); k.roof(0, 18.2, 14, 9, 5, 3.4, roofC); // gatehouse
-      k.box(0, 20.05, 0, 7, 8.4, .2, 0x2a1d12); k.box(0, 20.05, 8, 7, 1.6, .2, D); k.block(-7.5, 18.2, 2, 1.8, 12); k.block(7.5, 18.2, 2, 1.8, 12);
+      k.box(0, 20.05, 8, 7, 1.6, .2, D); k.block(-7.5, 18.2, 2, 1.8, 12); k.block(7.5, 18.2, 2, 1.8, 12);
       flag(k, 0, 0, 24, 0xd8232a); k.lamp(0, 20.6, 4, lit, 6); } },
     { R: 22, f: (k, clr, r) => { // village: timber houses and a church with a bell tower
-      k.box(0, -6, 0, 6, 6, 10, 0xf2efe6); k.roof(0, -6, 6, 6.5, 11, 3, 0x7a3b2a); k.box(0, -6, 0, 4, 16, 4, 0xf2efe6); k.cone(0, -6, 16, 3.2, 6, 0x7a3b2a, 4); k.box(0, -3.9, 2, 1.2, 2.8, .14, 0x5a3a26); k.lamp(0, -3.9, 8, 0xffc070, 4);
+      k.block(0, -6, 3, 5, 6); k.box(0, -6, 0, 6, 6, 10, 0xf2efe6); k.roof(0, -6, 6, 6.5, 11, 3, 0x7a3b2a); k.box(0, -6, 0, 4, 16, 4, 0xf2efe6); k.cone(0, -6, 16, 3.2, 6, 0x7a3b2a, 4); k.box(0, -3.9, 2, 1.2, 2.8, .14, 0x5a3a26); k.lamp(0, -3.9, 8, 0xffc070, 4);
       for (const [u, v] of [[-12, 2], [12, 0], [-9, 12], [9, 12]]) house(k, u, v, 6, 5, 4.6, [0x8a5a36, 0xc9a77c, 0xa86a40][Math.floor(r()*3)], 0x3a2e26);
       tree(k, -18, -8, 1.2, 0x3f7a55); tree(k, 18, -6, 1.1, 0x4a8860); } },
     { R: 16, f: k => { // log cabins with chimney smoke
-      for (const [u, v] of [[-8, -4], [6, 2], [-2, 9]]) { k.box(u, v, 0, 7, 3.6, 5, 0x8a5a36); k.roof(u, v, 3.6, 7.6, 5.6, 2, 0x3a2e26); k.box(u + 2, v + 1, 3.6, .7, 3.4, .7, 0x6b6a66); k.ball(u + 2, v + 1, 7.4, .6, 0xc8ccd0); k.ball(u + 2.4, v + 1, 8.6, .9, 0xc8ccd0); k.ball(u + 2.9, v + 1, 9.9, 1.2, 0xc8ccd0); k.lamp(u, v - 2.6, 1.8, 0xffc070, 4); } } },
+      for (const [u, v] of [[-8, -4], [6, 2], [-2, 9]]) { k.block(u, v, 3.5, 2.5, 3.6); k.box(u, v, 0, 7, 3.6, 5, 0x8a5a36); k.roof(u, v, 3.6, 7.6, 5.6, 2, 0x3a2e26); k.box(u + 2, v + 1, 3.6, .7, 3.4, .7, 0x6b6a66); k.ball(u + 2, v + 1, 7.4, .6, 0xc8ccd0); k.ball(u + 2.4, v + 1, 8.6, .9, 0xc8ccd0); k.ball(u + 2.9, v + 1, 9.9, 1.2, 0xc8ccd0); k.lamp(u, v - 2.6, 1.8, 0xffc070, 4); } } },
     { R: c => c + 8, cross: true, f: (k, clr) => { // covered bridge over the road
       const span = clr + 2, L = span*2; k.box(0, 0, 6, L, .5, 4.4, 0x7a5a3a); k.box(0, -2.1, 6.5, L, 3, .3, 0x9a6e44); k.box(0, 2.1, 6.5, L, 3, .3, 0x9a6e44); k.box(0, 0, 9.5, L, .4, 4.8, 0x8a3b2a);
       for (const u of [-span, span]) { k.box(u, 0, 0, 1.4, 6, 4.4, 0x6b4426); k.solid(u, 0, 1, 6); } } },
     { R: 32, f: k => { // lake with boats
       k.cyl(0, 0, 0, 30, .2, 0x2f7fb0, 16); for (const [u, v, c] of [[-10, 8, 0x9a6e44], [8, -12, 0xd8232a], [14, 10, 0xf2f2f2]]) { k.box(u, v, .2, 3.6, .8, 1.4, c); k.box(u, v, 1, 1.2, .6, .9, 0xf2f2f2); } } },
     { R: 14, f: k => { // sawmill: shed, log pile and a spinning blade
-      k.box(-4, 0, 0, 10, 6, 8, 0x8a5a36); k.roof(-4, 0, 6, 11, 9, 2, 0x3a2e26); for (let i = 0; i < 4; i++) k.cyl(4 + (i%2)*2, -4 + Math.floor(i/2)*3, 0, .8, 1.2, 0x8a5a36, 8);
+      k.block(-4, 0, 5, 4, 6); k.box(-4, 0, 0, 10, 6, 8, 0x8a5a36); k.roof(-4, 0, 6, 11, 9, 2, 0x3a2e26); for (let i = 0; i < 4; i++) k.cyl(4 + (i%2)*2, -4 + Math.floor(i/2)*3, 0, .8, 1.2, 0x8a5a36, 8);
       const bg = new THREE.CylinderGeometry(3, 3, .25, 12); bg.rotateZ(HALF_PI); const blade = new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ color: 0xb8bec5 })); blade.position.set(k.wx(6, 0), k.y + 4, k.wz(6, 0)); blade.rotation.order = 'YXZ'; blade.rotation.y = k.ry;
       k.anim(blade, (t, n) => { n.rotation.x = t*6; }); } },
     { R: 12, f: (k, clr, r) => { // camp site: tents round a fire
@@ -190,7 +191,7 @@ const KINDS = {
       k.cyl(0, 6, 0, 7, .3, 0x4aa8d8, 12); k.cyl(0, 6, 0, 7.6, .1, 0x9aa3ad, 12); for (const h of [4, 9, 14]) k.mist(0, 4, h, 10 + h*.5); k.mist(0, 2, 2, 14); } },
     { R: 16, f: k => { // tunnel portal: stone face, a lighter arch round a dark mouth, lamps and a sign above
       const S0 = 0x9b968e, Lt = 0xd8d0c0, dk = 0x14181d;
-      k.box(0, 0, 0, 18, 13, 3, S0); k.box(0, 1.56, 0, 11, 8, .1, dk); k.geo(new THREE.TorusGeometry(5.5, 1.1, 6, 14, Math.PI), 0, 1.6, 2.5, Lt);
+      k.block(0, 0, 9, 1.6, 13); k.box(0, 0, 0, 18, 13, 3, S0); k.box(0, 1.56, 0, 11, 8, .1, dk); k.geo(new THREE.TorusGeometry(5.5, 1.1, 6, 14, Math.PI), 0, 1.6, 2.5, Lt);
       k.box(-5.5, 1.6, 0, 2.2, 2.5, 2.2, Lt); k.box(5.5, 1.6, 0, 2.2, 2.5, 2.2, Lt); k.box(0, 0, 13, 20, .8, 3.6, 0x8a847c);
       k.lamp(-3, 1.9, 2.5, 0xffe6a0, 6); k.lamp(3, 1.9, 2.5, 0xffe6a0, 6); k.sign(0, 1.7, 9.6, 7, 1.4, 'TUNNEL 1.4 KM', '#101216', '#ffd23b'); } },
     { R: 10, f: (k, clr, r) => { // goats on the rocks
@@ -235,7 +236,7 @@ const KINDS = {
     { R: 16, f: k => { // tower crane
       k.box(0, 0, 0, 1.5, 40, 1.5, 0xe8b52c); k.solid(0, 0, 1.5, 40); k.box(-8, 0, 40, 26, 1.2, 1.6, 0xe8b52c); k.box(-19, 0, 38, 4, 2.6, 2.4, 0x4a4f57); k.box(9, 0, 40, 4, .6, 1.2, 0x4a4f57); } },
     { R: 8, f: (k, clr, r) => { // street stalls with awnings
-      for (const u of [-6, 0, 6]) { k.box(u, 0, 0, 3, 2.6, 2.4, 0x8a5a36); k.box(u, 1.4, 2.6, 3.4, .2, 1.8, [0xd8232a, 0xf2a51c, 0x2b8f4e][Math.floor(r()*3)]); k.lamp(u, 1.8, 1.5, 0xffe6a0, 4); } } },
+      for (const u of [-6, 0, 6]) { k.block(u, 0, 1.5, 1.2, 2.6); k.box(u, 0, 0, 3, 2.6, 2.4, 0x8a5a36); k.box(u, 1.4, 2.6, 3.4, .2, 1.8, [0xd8232a, 0xf2a51c, 0x2b8f4e][Math.floor(r()*3)]); k.lamp(u, 1.8, 1.5, 0xffe6a0, 4); } } },
     { R: 4, f: k => { k.box(0, 0, 0, 4, .2, 2, 0x5b6470); k.box(-1.9, 0, .2, .15, 2.5, 2, 0x9aa3ad); k.box(0, 0, 2.5, 4, .2, 2.4, 0xe8b52c); k.sign(0, 1.1, 2.4, 3, .7, 'BUS 7 HUB', '#101216', '#e8b52c'); } },
     { R: 7, f: (k, clr, r) => { for (const u of [-5.6, 0, 5.6]) { k.box(u, 0, .3, 4.6, .9, 1.9, [0xb5121b, 0x1f4f9c, 0xe9eaec][Math.floor(r()*3)]); k.box(u - .3, 0, 1.2, 2.4, .7, 1.7, 0x2b3a4a); k.block(u, 0, 2.3, 1, 1.2); } } },
     { R: 3, f: k => { k.cyl(0, 0, 0, .12, 4.6, 0x4a4f57, 6); k.box(0, 0, 4.6, .6, 1.6, .5, 0x101216); k.lamp(0, .3, 5.2, 0x35e66b, 5); k.lamp(0, -.3, 4.2, 0xff3b3b, 5); } },

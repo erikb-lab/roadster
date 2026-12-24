@@ -283,12 +283,12 @@ function chord() {
 function addBody(pc, type, x, y, z, vx, vy, vz) { const P = TYPES[type], b = { type, P, pc, q: probe(), x, y, z, vx, vy, vz, rot: new Qt(), w: new V(), sc: 1, r: P.r, half: P.h/2, asleep: false, stand: false, still: 0, cool: .3 };
   b.home = [x, y, z, b.rot.clone()]; bodies.push(b); pc.bodies.push(b); return b; }
 function despawn(pc) {
-  if (pc.ramp) { const l = rs(T).list, i = l.indexOf(pc.ramp); if (i >= 0) l.splice(i, 1); }
+  if (pc.ramp) { const l = rs(T).list, i = l.indexOf(pc.ramp); if (i >= 0) l.splice(i, 1); for (const L of rs(T).cells.values()) { const j = L.indexOf(pc.ramp); if (j >= 0) L.splice(j, 1); } }
   bodies = bodies.filter(b => b.pc !== pc); pieces.splice(pieces.indexOf(pc), 1);
   if (pc.group && root) root.remove(pc.group);
 }
 function remesh() {
-  for (const m of inst) root.remove(m.m);
+  for (const m of inst) { root.remove(m.m); m.m.dispose(); }
   inst = [];
   for (const type of TYPE_LIST) {
     const list = bodies.filter(b => b.type === type); if (!list.length) continue;
@@ -439,14 +439,15 @@ const HORN_FX = {
     const o = hOsc(c, 'sawtooth', t, t+.9, p => { p.setValueAtTime(330, t); p.linearRampToValueAtTime(365, t+.15); p.linearRampToValueAtTime(290, t+.9); }); const w = hOsc(c, 'sine', t, t+.9, p => { p.value = 8; }), wg = c.createGain(); wg.gain.value = 14; w.connect(wg); wg.connect(o.frequency); o.connect(am); },
   awooga(c, out, t) { for (const [s, d] of [[0, .55], [.62, .75]]) { const v = hEnv(c, out, t+s, d, .28), F = hFilt(c, 'bandpass', 1100, 1.2, v); for (const k of [1, 1.013]) hOsc(c, 'sawtooth', t+s, t+s+d, p => { p.setValueAtTime(180*k, t+s); p.exponentialRampToValueAtTime(520*k, t+s+d*.35); p.setValueAtTime(520*k, t+s+d*.7); p.exponentialRampToValueAtTime(300*k, t+s+d); }).connect(F); } },
 };
-function honkSound() { const c = AUDIO.ctx; if (!c || AUDIO.muted) return; HORN_FX[horn](c, outNode(c), c.currentTime + .01); }
+const HORN = () => HORN_IDS.includes(api.cfg.horn) ? api.cfg.horn : 'car'; // the Settings page and the build strip share one choice
+function honkSound() { horn = HORN(); const c = AUDIO.ctx; if (!c || AUDIO.muted) return; HORN_FX[horn](c, outNode(c), c.currentTime + .01); }
 
 // ---------- build: place, undo, copy and paste codes ----------
-function place(k, x, z, yaw) {
-  if (!cur || !root || !KIND[k] || user.length >= MAX) return null;
+function place(k, x, z, yaw, quiet) {
+  if (!cur || !root || !Object.hasOwn(KIND, k) || user.length >= MAX) return null;
   const pc = { k, x, z, yaw, user: true, bodies: [] };
   user.push(pc); spawn(pc); remesh(); refreshRamps(); save();
-  const out = { k, x, z, yaw }; for (const f of toys.onPlace) try { f(out); } catch (e) { console.error('toys onPlace', e); }
+  const out = { k, x, z, yaw }; if (!quiet) for (const f of toys.onPlace) try { f(out); } catch (e) { console.error('toys onPlace', e); }
   return out;
 }
 function removePiece(pc) { despawn(pc); user.splice(user.indexOf(pc), 1); }
@@ -460,7 +461,7 @@ const toCode = list => { const b = new Uint8Array(list.length * 6), v = new Data
   let s = ''; for (const x of b) s += String.fromCharCode(x); return T.def.id + '.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 function fromCode(code) {
   const m = /^([a-z]+)\.([A-Za-z0-9_-]+)$/.exec(code.trim()); if (!m) return null; if (m[1] !== T.def.id) return { wrong: m[1] };
-  const s = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), b = Uint8Array.from(s, ch => ch.charCodeAt(0)), v = new DataView(b.buffer), out = [];
+  let s; try { s = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')); } catch { return null; } const b = Uint8Array.from(s, ch => ch.charCodeAt(0)), v = new DataView(b.buffer), out = [];
   for (let o = 0; o + 6 <= b.length && out.length < MAX; o += 6) { const k = KEYS[b[o]]; if (!k) continue; out.push({ k, x: v.getInt16(o+1, true) / 4, z: v.getInt16(o+3, true) / 4, yaw: b[o+5] / 256 * 2 * Math.PI }); }
   return out;
 }
@@ -482,7 +483,8 @@ function buildBar() {
   document.body.append(barEl); refreshBar();
 }
 function refreshBar() { if (!barEl) return; barEl.querySelector('#tbN').textContent = user.length + '/' + MAX + ' pieces. Press 1 to 9, or tap'; barEl.querySelector('#tbH').textContent = 'Horn: ' + HORN_NAMES[horn]; }
-function cycleHorn() { horn = HORN_IDS[(HORN_IDS.indexOf(horn) + 1) % HORN_IDS.length]; api.store.set('toys.horn', horn); refreshBar(); honkSound(); }
+function cycleHorn() { horn = HORN_IDS[(HORN_IDS.indexOf(horn) + 1) % HORN_IDS.length]; api.cfg.horn = horn; api.save(); refreshBar(); honkSound(); }
+function cannonOff() { for (const pc of pieces) if (pc.cannon) { pc.cannon.fire = 0; pc.cannon.flight = null; pc.cannon.cool = performance.now()/1000 + 3; } CNT.text = ''; if (CNT.el) CNT.el.classList.add('hide'); }
 function toggleBar(on = !barOpen) { if (on && !live) return api.say('Build works in free drive'); barOpen = on; }
 function moo() { const c = AUDIO.ctx; if (!c || AUDIO.muted) return; const t = c.currentTime + .01, v = hEnv(c, outNode(c), t, 1.1, .25, .15), F = hFilt(c, 'lowpass', 700, 2, v); hOsc(c, 'sawtooth', t, t + 1.1, p => { p.setValueAtTime(200, t); p.linearRampToValueAtTime(150, t + 1.1); }).connect(F); }
 function honk() {
@@ -497,7 +499,7 @@ function honk() {
 const toys = MOD.add({
   name: 'toys', hits: 0, onHit: [], onPlace: [], enabled: true,
   init() {
-    api = this.g; horn = api.store.get('toys.horn', 'car'); if (!HORN_IDS.includes(horn)) horn = 'car';
+    api = this.g; horn = HORN();
     POP.el = document.createElement('div'); POP.el.id = 'toyPop'; POP.el.className = 'hide'; document.body.append(POP.el);
     CNT.el = document.createElement('div'); CNT.el.id = 'toyCount'; CNT.el.className = 'hide'; document.body.append(CNT.el);
     api.touch.add('build', 'Build', 'KeyU'); api.touch.add('horn', 'Horn', 'KeyQ');
@@ -521,10 +523,11 @@ const toys = MOD.add({
     remesh(); refreshRamps(); refreshBar();
   },
   unload() { cur = null; root = null; bodies = []; pieces = []; inst = []; rampMesh = null; live = false; toggleBar(false); },
-  start() { live = this.enabled && api.G.mode === 'free'; if (root) root.visible = live; if (!live) toggleBar(false); },
-  stop() { live = false; if (root) root.visible = false; toggleBar(false); },
+  start() { cannonOff(); live = this.enabled && api.G.mode === 'free'; if (root) root.visible = live; if (!live) toggleBar(false); },
+  stop() { cannonOff(); live = false; if (root) root.visible = false; toggleBar(false); },
   act(code) {
     if (code === 'KeyQ') { honk(); return true; }
+    if (code === 'KeyR') cannonOff(); // reset also climbs out of the cannon
     if (!live) return false;
     if (code === 'KeyU') { toggleBar(); return true; }
     if (!barOpen) return false;
@@ -574,7 +577,7 @@ const toys = MOD.add({
   },
   frame(dt) {
     if (POP.el && !POP.el.classList.contains('hide') && performance.now()/1000 - POP.shown > 1.2) POP.el.classList.add('hide');
-    if (barEl) { const show = barOpen && live && api.G.state === 'drive'; if (show !== barShown) { barEl.classList.toggle('hide', !show); barShown = show; } }
+    if (barEl) { const show = barOpen && live && api.G.state === 'drive'; if (show !== barShown) { barEl.classList.toggle('hide', !show); document.body.classList.toggle('building', show); barShown = show; } }
     if (!live || !cur || !root || api.G.state !== 'drive' || !api.me) return;
     dt = Math.min(dt, .05); cars(api.G.cars, dt);
     for (const pc of pieces) if (pc.spin) for (const q of pc.spin) q.rotation.y += dt*3.2;
@@ -588,7 +591,7 @@ const toys = MOD.add({
   },
   // Public API for missions and multiplayer
   addRamp(Tx, r) { addRampTo(Tx, r); if (Tx === cur) refreshRamps(); return r; },
-  place(kind, x, z, yaw) { return place(kind, x, z, yaw); },
+  place(kind, x, z, yaw, quiet) { return place(kind, x, z, yaw, quiet); },
   // Walker's push: loose bodies in a short cone ahead of (x, z) get a shove along (fx, fz); returns true when something moved
   shove(x, z, fx, fz, power = 9) {
     if (!live || !api.me) return false; let hit = false;

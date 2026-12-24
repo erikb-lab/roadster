@@ -9,3 +9,6 @@
 #toyPop.hide{display:none}
 #toyCount{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:16;pointer-events:none;font:900 110px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 18px #e8111c,0 4px 6px #000}
 #toyCount.hide{display:none}
+
+/* The speed and map stay visible above the build strip */
+body.building #hud{bottom:104px}

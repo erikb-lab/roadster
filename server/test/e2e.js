@@ -5,7 +5,8 @@ const path = require('path');
 const { open, sleep } = require(path.join(__dirname, '..', '..', 'cdp.js'));
 const { startServer } = require('./helpers.js');
 const SHOTS = path.join(__dirname, '..', '..', 'shots');
-const FLAGS = ['--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist'];
+// Software drawing by default: two browsers on one graphics chip can hang it. REAL_GPU=1 uses the chip.
+const FLAGS = process.env.REAL_GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 // E2E_RELAY=1: the guest has no WebRTC, so every packet goes through the server. E2E_SIZE=844x390: phone layout.
 const RELAY = process.env.E2E_RELAY === '1', SIZE = process.env.E2E_SIZE || '1280x720', PHONE = SIZE === '844x390';
 const MODE = process.env.E2E_MODE || 'drive'; // drive, race, tag, contact
@@ -28,6 +29,8 @@ async function run() {
   try {
     await A.goto(url); await B.goto(url);
     for (const p of [A, B]) await p.ev('(window.API = DBG.API, 1)');
+    // In software the main view is not drawn: these tests read positions and messages, not pictures
+    if (!process.env.REAL_GPU) for (const p of [A, B]) await p.ev('(() => { const R = API.R, o = R.render.bind(R); API.qual = 0; R.render = (...a) => { if (a[1] !== API.cam) o(...a); }; })(), 1');
     if (PHONE) for (const p of [A, B]) await p.ev("document.body.classList.add('tch'), 1");
     if (RELAY) await B.ev('delete window.RTCPeerConnection, 1');
     await B.ev("window.__ev = []; window.__go = null; window.__it = []; MOD.by.net.on((t, d) => { __ev.push(t); if (t === 'go') __go = d; if (t === 'it') __it.push(d); });");

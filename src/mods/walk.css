@@ -9,7 +9,7 @@ body.onfoot #cl{display:none}
 #wkb{display:flex;gap:8px}
 #wkb button{flex:1;min-height:44px;background:#000;color:#fff;border:1px solid #2a2a2a;border-radius:8px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
 #wkb button:hover{border-color:#e8111c}
-#wkx{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:6;background:#000;color:#fff;border:1px solid #e8111c;border-radius:10px;padding:10px 18px;font-family:"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:600;pointer-events:none}
+#wkx{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:6;background:#000;color:#fff;border:1px solid #e8111c;border-radius:10px;padding:10px 18px;font-family:"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:600;pointer-events:none}
 #wkx.hide{display:none}
 .tch #wk{top:52px;bottom:auto;right:8px;width:132px;padding:8px 9px}
 .tch #wkg{font-size:22px}
@@ -18,3 +18,7 @@ body.onfoot #cl{display:none}
 .tch.onfoot .t-go,.tch.onfoot .t-br,.tch.onfoot .t-bo,.tch.onfoot .t-sl,.tch.onfoot .t-hv{display:none}
 /* Touch screens have no number keys or WASD: keep the top-left text clear of the minimap */
 .tch.onfoot .wkemo, .tch.onfoot .wkhelp { display: none !important; }
+
+/* The key hint belongs to driving only */
+body:has(#card:not(.hide)) :is(#wkx,#wk){display:none}
+@media (max-width:600px){#wkx{bottom:170px}}

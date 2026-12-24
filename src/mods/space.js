@@ -185,8 +185,9 @@ function orbitTasks(dt, p, v, f, lx, ly, lz, thr, lift) {
   else if (sz < HG.z0) { if (TK.hin && TK.endSide > 0) { TK.hangars++; g.say('Through the hangar', '', 2); } TK.endSide = -1; TK.hin = 0; }
   // Big ring: each pass through its hole counts, three passes is a slalom
   const dz = sz + 38, rad = Math.hypot(sx, sy);
-  if (TK.dzp !== 0 && Math.sign(dz) !== Math.sign(TK.dzp) && rad < 23.5) {
-    TK.passes++; AUDIO.beep(1320, .12, .07, 'sine');
+  if (Math.abs(dz) > 30) TK.armed = true; // fly clear of the ring before the next pass counts
+  if (TK.armed && TK.dzp !== 0 && Math.sign(dz) !== Math.sign(TK.dzp) && rad < 23.5) {
+    TK.armed = false; TK.passes++; AUDIO.beep(1320, .12, .07, 'sine');
     g.say(TK.passes >= 3 ? 'Slalom done' : 'Ring pass', TK.passes + ' of 3', 1.2);
   }
   TK.dzp = dz;
@@ -197,9 +198,10 @@ function orbitTasks(dt, p, v, f, lx, ly, lz, thr, lift) {
   // The tow cable: a spring from the ship to the Roadster, which pulls back a little on the ship
   const D = O.drift.position, dv = O.dv;
   if (TK.cable) {
-    const tx = lx - FW[0]*3.5, ty = ly - FW[1]*3.5, tz = lz - FW[2]*3.5;
+    const th = O.g.rotation.y, ct = Math.cos(th), sn = Math.sin(th), fx = FW[0]*ct - FW[2]*sn, fz = FW[0]*sn + FW[2]*ct; // the nose direction in the props' own frame
+    const tx = lx - fx*3.5, ty = ly - FW[1]*3.5, tz = lz - fz*3.5;
     dv.x += ((tx - D.x)*1.6 - dv.x*1.4)*dt; dv.y += ((ty - D.y)*1.6 - dv.y*1.4)*dt; dv.z += ((tz - D.z)*1.6 - dv.z*1.4)*dt;
-    D.x += dv.x*dt; D.y += dv.y*dt; D.z += dv.z*dt; v[0] -= dv.x*.25*dt; v[1] -= dv.y*.25*dt; v[2] -= dv.z*.25*dt;
+    D.x += dv.x*dt; D.y += dv.y*dt; D.z += dv.z*dt; v[0] -= (dv.x*ct + dv.z*sn)*.25*dt; v[1] -= dv.y*.25*dt; v[2] -= (dv.z*ct - dv.x*sn)*.25*dt;
   }
   if (!TK.stow && inBox(toSt(D.x, D.y, D.z))) { TK.stow = true; TK.cable = false; dv.set(0, 0, 0); g.say('Roadster stowed', 'In the hangar', 3); }
 }
@@ -358,6 +360,7 @@ function fade() {
   ov.style.transition = 'opacity .16s'; ov.style.opacity = '1'; setTimeout(() => { ov.style.transition = 'opacity .42s'; ov.style.opacity = '0'; }, 170);
 }
 function enterOrbit() {
+  Object.assign(TK, { docked: false, cable: false, hin: 0, endSide: 0, dzp: 0, armed: true }); // nothing left over from the last visit
   const me = g.me; phase = 'orbit';
   LEFT = { track: g.G.track, x: me.x, z: me.z, yaw: me.yaw };
   // The props turn to the heading the car entered with, so the station and the Moon start ahead

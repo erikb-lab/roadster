@@ -27,7 +27,7 @@ set(k, v) {
   if (k === 'paint' || k === 'rim') { const p = g.PAINTS[c.paint]; g.body.paint(p[1], p[2]); g.body.rims(g.RIMS[c.rim][1]); } if (k === 'car' && MOD.by.space) MOD.by.space.useR1(v === 'r1'); if (k === 'voice') this.rev = 1.2;
   if (['time','weather','track','quality','trim'].includes(k)) { clearTimeout(this.wait); this.el.classList.add('busy'); this.wait = setTimeout(() => { g.show(); this.el.classList.remove('busy'); }, k === 'track' ? 220 : 60); }
 },
-ride() { this.g.touch.begin(); this.g.start(); }, split() { this.g.touch.begin(); MOD.by.split.start(); }, chase() { this.g.cfg.mode = 'free'; this.g.touch.begin(); this.g.start(); setTimeout(() => this.g.act('KeyO'), 300); },
+ride() { this.g.touch.begin(); this.g.start(); }, split() { this.g.touch.begin(); MOD.by.split.enable(); }, chase() { this.g.cfg.mode = 'free'; this.g.touch.begin(); this.g.start(); setTimeout(() => this.g.act('KeyO'), 300); },
 online() { MOD.by.net.open(); }, full() { const d = document.documentElement; document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen && d.requestFullscreen(); },
 keys() { this.sub = this.sub === 'keys' ? '' : 'keys'; this.paint(); },
 /* Building blocks */

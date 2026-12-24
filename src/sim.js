@@ -219,9 +219,9 @@ class Car {
     let drive = 0, brake = 0; const av = Math.max(Math.abs(this.vx), .1);
     const boostLaunch = this.launchT > 0 && !this.launch ? 1.06 : 1;
     if (this.launch) brake = 40e3;
-    else if (rev) drive = this.vx > -11 ? -9e3*brk : 0;
+    else if (rev) { if (this.vx < -12.5) brake = 24e3*brk; else drive = this.vx > -11 ? -9e3*brk : 0; } // rolling back faster than reverse gear goes: S brakes
     else { if (thr > 0) { if (this.vx < -.5) brake = 25e3*thr; else drive = thr*Math.min(p.force*boostLaunch, p.power/av)*smooth(p.vmax, p.vmax - 5, this.vx); }
-      brake += brk*mux*load*1.15; if (thr < .02 && this.vx > .4) brake += Math.min(M*3.1, 300e3/av)*smooth(0, 4, this.vx); if (thr < .02 && brk < .02 && Math.abs(this.vx) < .5) brake += 9e3; }
+      brake += brk*mux*load*1.15; if (thr < .02 && Math.abs(this.vx) > .4) brake += Math.min(M*(this.vx < 0 ? 6 : 3.6), 450e3/av)*smooth(0, 4, Math.abs(this.vx)); /* lifting off slows the car, forwards and backwards */ if (thr < .02 && brk < .02 && Math.abs(this.vx) < .5) brake += 9e3; }
     const split = drift ? .12 : assist && load > 0 ? Nf/load : .42, bs = assist && load > 0 ? Nf/load : .6;
     let rf = drive*split - sgn*brake*bs, rr = drive*(1-split) - sgn*brake*(1-bs); if (I.hand) rr = -sgn*Nr*mux*.95;
     // Lateral tyre force from slip angle
@@ -272,7 +272,8 @@ class Car {
     if (this.air) drive = brake = 0; // wheels do no work in the air
     this.power = (drive*this.vx - Math.min(brake, 300e3/av)*Math.abs(this.vx)*(this.vx > 0 ? 1 : 0))/p.power; this.soc = clamp(this.soc - (drive*this.vx/.9 - Math.min(brake, 300e3/av)*av*.6 + this.fan*FAN_W)*dt/720e6, 0, 1); this.gnd = o.h;
     // Solid things. There are no barriers: only slopes too steep to climb, tunnel walls, trees and buildings stop the car
-    const gr = Math.hypot(o.gx, o.gz); if (o.surf === 1 && gr > 1.15 && this.y < o.h + .3) this.push(0, 0, -o.gx/gr, -o.gz/gr);
+    const gr = Math.hypot(o.gx, o.gz); this.slip = o.surf === 1 && !this.air && gr > (this.slip ? .6 : 1.15); if (o.surf === 1 && (gr > 1.15 || this.slip) && this.y < o.h + .3) { const nx = -o.gx/gr, nz = -o.gz/gr; this.push(0, 0, nx, nz); // too steep to hold: the car slides back down, even with the power on
+      const F = Math.sin(this.yaw), C = Math.cos(this.yaw); if ((F*this.vx + C*this.vy)*nx + (C*this.vx - F*this.vy)*nz < 14) { const a = 16*dt; this.vx += (F*nx + C*nz)*a; this.vy += (C*nx - F*nz)*a; } }
     if (this.tun) { const mg = 1.0 + 1.25*Math.abs(F*o.tz - C*o.tx), pen = o.d > T.wall - mg ? o.d - T.wall + mg : o.d < mg - T.wall ? o.d + T.wall - mg : 0; if (pen) this.push(-pen*o.tz, pen*o.tx, pen > 0 ? -o.tz : o.tz, pen > 0 ? o.tx : -o.tx, o); if (this.y > o.h + 5) { this.y = o.h + 5; this.vh = Math.min(this.vh, 0); } }
     const wild = T.wildAt && T.wildAt(this.x, this.z); for (let n = 0; n < 2; n++) for (const b of (n ? wild : near_) || NONE) { if (b.r) { if (this.y - o.h > b.h) continue; const dx = this.x-b.x, dz = this.z-b.z, D = Math.hypot(dx, dz), R = b.r + 1.2; if (D < R && D > 0) this.push(dx/D*(R-D), dz/D*(R-D), dx/D, dz/D); continue; }
       if (this.y > b.top - .6 || (b.base != null && this.y + 1.3 < b.base)) continue; const dx = this.x-b.x, dz = this.z-b.z, c = Math.cos(b.a), q = Math.sin(b.a), lx = c*dx - q*dz, lz = q*dx + c*dz, ex = Math.abs(lx) - b.hx, ez = Math.abs(lz) - b.hz; if (ex > 1.3 || ez > 1.3) continue; let nx = 0, nz = 0, pen = 0; if (ex > 0 && ez > 0) { const D = Math.hypot(ex, ez); if (D > 1.3) continue; nx = ex/D*Math.sign(lx); nz = ez/D*Math.sign(lz); pen = 1.3 - D; } else if (ex > ez) { nx = Math.sign(lx); pen = 1.3 - ex; } else { nz = Math.sign(lz); pen = 1.3 - ez; }
@@ -334,7 +335,7 @@ class Car {
   }
   push(px, pz, nx, nz, o) {
     this.x += px; this.z += pz; const F = Math.sin(this.yaw), C = Math.cos(this.yaw); let wx = F*this.vx + C*this.vy, wz = C*this.vx - F*this.vy; const vn = wx*nx + wz*nz; if (vn >= 0) return;
-    const tx = -nz, tz = nx, vt = (wx*tx + wz*tz)*(1 - Math.min(.35, -vn*.012)), out = -vn*.28; wx = nx*out + tx*vt; wz = nz*out + tz*vt;
+    const tx = -nz, tz = nx, vt = (wx*tx + wz*tz)*(1 - Math.min(.35, -vn*.012)), out = Math.min(-vn*.28, 2.4); /* a crash stops the car, it does not throw it back */ wx = nx*out + tx*vt; wz = nz*out + tz*vt;
     this.vx = F*wx + C*wz; this.vy = C*wx - F*wz; this.hit = Math.max(this.hit, -vn);
     if (o) { const s = vt >= 0 ? 1 : -1, want = Math.atan2(tx*s, tz*s); let e = wrapA(want - this.yaw); if (Math.abs(e) < 1.4) this.r += clamp(e*2.2, -1.6, 1.6)*Math.min(1, -vn*.12 + .05); }
   }
