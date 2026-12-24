@@ -746,6 +746,7 @@ function whistle() {
     get on() { return W8.on; },
     get pos() { return P; },
     get jet() { return W8.jet; },
+    recall() { if (W8.on) { W8.jet = false; W8.mode = 'walk'; setOnFoot(false); applyLook(); } }, // straight back into the seat
     get figure() { return person; },
     get crowd() { return crowd && crowd.people; },
     get ragdoll() { return !!P.rag; },
@@ -808,7 +809,7 @@ function whistle() {
         case 'KeyG': whistle(); return true;
         case 'KeyE': shove(); return true;
         case 'Digit7': selfie(); return true;
-        case 'KeyR': teleportNearCar(); return true;
+        case 'KeyR': if (W8.jet) { mod.recall(); g.say('Back in', 'Pilot seat', 1.2); } else teleportNearCar(); return true;
         case 'KeyB': case 'KeyJ': case 'KeyH': case 'KeyN': return true; // driving only
       }
     },
@@ -849,7 +850,7 @@ function whistle() {
       if (W8.on) {
         const me = g.me;
         document.getElementById('wkg').textContent = me.p.thrust ? (me.tank*me.p.tank).toFixed(0) + ' L' : 'None';
-        document.getElementById('wkh').textContent = helpLeft() ? 'E push, G whistle, R jump to car' : '';
+        document.getElementById('wkh').textContent = W8.jet ? 'R takes you back into the car' : helpLeft() ? 'E push, G whistle, R jump to car' : '';
       }
       const hx = free && !W8.on && !document.body.classList.contains('building') && !(MOD.by.missions && MOD.by.missions.state && MOD.by.missions.state.panel) && !(document.getElementById('ms-prompt') || { hidden: true }).hidden === false ? hintText() : ''; // the mission prompt already names the key
       WKX.className = hx ? '' : 'hide'; WKX.textContent = hx;

@@ -68,6 +68,7 @@ const SPLIT = (() => {
     get on() { return on; },
     get fps() { return fps; }, get level() { return lvl; }, get car2() { return car2; },
     enable: start, stop, // not called start: that name is the hook every plug-in gets when a drive begins
+    hud() { document.body.classList.toggle('split', on); },
     begin() { stop(); }, // a new mode or restart ends the split; the pause card can start it again
     unload() { stop(); },
     pauseHtml() {

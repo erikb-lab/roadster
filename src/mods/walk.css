@@ -22,3 +22,17 @@ body.onfoot #cl{display:none}
 /* The key hint belongs to driving only */
 body:has(#card:not(.hide)) :is(#wkx,#wk){display:none}
 @media (max-width:600px){#wkx{bottom:170px}}
+
+.onfoot #info{max-width:min(300px,30vw)}
+body:has(#card:not(.hide)) #spnav{display:none!important}
+
+/* Driving helpers show only while driving: not in replays, menus or behind cards */
+body:not([data-state=drive]) :is(#wk,#wkx,#spnav,#ms-say,#ms-prompt,#ms-obj){display:none!important}
+
+/* Two players: each half has its own speed badge, so the single-player corners go away */
+body.split :is(#cl,#map,#hint,#wkx){display:none!important}body.split #hud::after{display:none}
+/* Touch layout in orbit: the pedals own the right side, so the target list sits left under the buttons, where the map was */
+.tch #spnav{right:auto!important;left:max(12px,env(safe-area-inset-left));top:58px!important;font-size:11px!important}
+.tch.highup #info{left:max(150px,calc(env(safe-area-inset-left) + 150px));max-width:34vw}
+.tch.highup #info small{font-size:12px}
+@media(max-width:620px){.tch #spnav{top:176px!important}.tch.highup #info{left:16px;max-width:52vw}}

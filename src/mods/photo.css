@@ -15,3 +15,5 @@ body.photo #hud, body.photo #touch, body.photo #msg, body.photo #streak, body.ph
   #photo label.wide { display: none; }
   #photo button { min-width: 44px; padding: 0 10px; font-size: 13px; }
 }
+
+body.photo :is(#wk,#wkx,#spnav,#ms-say,#ms-prompt,#ms-obj){display:none!important}

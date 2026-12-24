@@ -147,6 +147,7 @@ function makeR1() {
 
 /* ---------- orbit jobs: the deck, the hangar, the big ring, the Roadster tow, ducks, a rock that breaks ---------- */
 const DUCKN = 10, SHN = 24, DECK_Y = 12.3, DECK = { x: 14, z: 36, r: 12.5 }, HG = { x: 9.5, y0: -2.5, y1: 9, z0: -69, z1: -43 };
+const EU = new THREE.Euler(), QC = new THREE.Quaternion(), VC = new THREE.Vector3();
 const TK = { docked: false, cable: false, stow: false, ducks: 0, passes: 0, hangars: 0, hin: 0, endSide: 0, dzp: 0, pick: -1 };
 const SH = { p: new Float64Array(SHN*3), v: new Float64Array(SHN*3), t: new Float64Array(SHN) }, ST = [0, 0, 0], ZERO = new THREE.Vector3();
 const QN = new THREE.Quaternion(), VS = new THREE.Vector3(), VQ = new THREE.Vector3(), TM = new THREE.Matrix4(), NV = [0, 1, 2, 3].map(() => new THREE.Vector3());
@@ -347,11 +348,11 @@ function applySky(h) {
     setWorld(true);
     W.scene.background = k > 0 ? skyCol.copy(worldBase && worldBase.bg && worldBase.bg.isColor ? worldBase.bg : DAYSKY).lerp(BLACK, k) : worldBase && worldBase.bg;
     const f = worldBase && worldBase.fog; if (f) { if (f.isFog) { f.near = k > 0 ? 1e9 : worldBase.near; f.far = k > 0 ? 2e9 : worldBase.far; } else f.density = k > 0 ? 0 : worldBase.density; }
-    const far = SPACE_FAR; if (cam.near !== 2 || cam.far !== far) { cam.near = 2; cam.far = far; cam.updateProjectionMatrix(); }
+    const far = SPACE_FAR; const near = document.body.classList.contains('cock') ? .06 : .4; if (cam.near !== near || cam.far !== far) { cam.near = near; cam.far = far; cam.updateProjectionMatrix(); }
   } else if (SKY.g.visible) {
     SKY.g.visible = false; setWorld(false);
     W.scene.background = worldBase && worldBase.bg; const f = worldBase && worldBase.fog; if (f) { if (f.isFog) { f.near = worldBase.near; f.far = worldBase.far; } else f.density = worldBase.density; }
-    cam.near = .4; cam.far = W.far || 9000; cam.updateProjectionMatrix();
+    cam.near = document.body.classList.contains('cock') ? .06 : .4; cam.far = W.far || 9000; cam.updateProjectionMatrix();
   }
 }
 function loadTrack(id) { g.cfg.track = id; g.save(); g.show(); }
@@ -368,7 +369,7 @@ function enterOrbit() {
   const f = fwd(me.yaw, 0), wx = Math.sin(me.yaw)*me.vx + Math.cos(me.yaw)*me.vy, wz = Math.cos(me.yaw)*me.vx - Math.sin(me.yaw)*me.vy;
   FL = { p: [me.x, ORBIT_H, me.z], v: [wx, me.vh || 0, wz], yaw: me.yaw, pitch: 0, roll: 0, wy: 0, wp: 0, set: Math.max(0, wx*f[0] + wz*f[2]), down: 0 };
   RC.i = 0; RC.t = 0; RC.on = false;
-  attach(); fade(); g.say('In orbit', 'Zero g. W S thrust, A D turn, Space and X rise and drop. 1 to 4 pick a target, E cable', 3.4);
+  attach(); fade(); g.say('In orbit', document.body.classList.contains('tch') ? 'The stick turns and tilts' : '1 to 4 pick a target, E is the tow cable, C the camera', 3.4);
   if (MOD.by.missions && MOD.by.missions.event) MOD.by.missions.event('orbit');
 }
 function resetFlight() {
@@ -398,11 +399,12 @@ function reentryStep(dt) {
 // Scalar maths only: this runs 240 times a second
 function flyStep(dt, I) {
   const f = FL, E = O.E, rocks = O.rocks;
-  const yawIn = I.steer || 0, pitchIn = I.ty || 0, thr = (I.thr ? 1 : 0) - (I.brk ? 1 : 0), lift = (I.hover ? 1 : 0) - (I.down ? 1 : 0), boost = I.boost ? 1 : 0;
+  const yawIn = I.steer || 0, pitchIn = I.ty || 0, away = !!(MOD.by.walk && MOD.by.walk.on), thr = away ? 0 : (I.thr ? 1 : 0) - (I.brk ? 1 : 0), lift = (I.hover ? 1 : 0) - (I.down ? 1 : 0), boost = I.boost ? 1 : 0;
   f.wy += clamp(yawIn*1.1 - f.wy, -4*dt, 4*dt); f.wp += clamp(pitchIn*.9 - f.wp, -4*dt, 4*dt);
   f.yaw += f.wy*dt; f.pitch = clamp(f.pitch + f.wp*dt, -1.45, 1.45); f.roll += (-f.wy*.35 - f.roll)*Math.min(1, dt*4);
   const cp = Math.cos(f.pitch); FW[0] = Math.sin(f.yaw)*cp; FW[1] = Math.sin(f.pitch); FW[2] = Math.cos(f.yaw)*cp;
   // Thrust sets a cruise speed that holds when released. Assist damps sideways and vertical drift.
+  if (away) f.set = 0; // nobody inside: the car stops and waits
   const top = boost ? 150 : 60; f.set = clamp(f.set + thr*(boost ? 40 : 16)*dt, -25, top);
   const v = f.v, along = v[0]*FW[0] + v[1]*FW[1] + v[2]*FW[2];
   const ex = FW[0]*(f.set - along) - (v[0] - FW[0]*along), ey = FW[1]*(f.set - along) - (v[1] - FW[1]*along) + lift*8, ez = FW[2]*(f.set - along) - (v[2] - FW[2]*along);
@@ -488,6 +490,7 @@ const SP = {
   name: 'space',
   makeR1,
   useR1,
+  pauseButtons: { spHome: [() => phase === 'orbit' ? 'Back to Earth' : '', () => { g.resume(); if (MOD.by.walk && MOD.by.walk.on) MOD.by.walk.recall(); SP.leave(); }, true] },
   get active() { return phase === 'orbit'; },
   get pos() { return g && g.me ? { x: g.me.x, y: g.me.y, z: g.me.z } : null; },
   get onRing() { return RC.on; },
@@ -516,13 +519,13 @@ const SP = {
   },
   unload() { detach(); },
   start() { phase = null; FL = null; detach(); applySky(0); },
-  stop() { phase = null; FL = null; detach(); applySky(0); },
+  stop() { document.body.classList.remove('highup'); phase = null; FL = null; detach(); applySky(0); },
   act(k) {
-    if (phase !== 'orbit') return false;
+    if (phase !== 'orbit' || (MOD.by.walk && MOD.by.walk.on)) return false; // the astronaut has their own keys
     if (k === 'KeyR') { resetFlight(); return true; }
     if (/^Digit[1-4]$/.test(k)) { TK.pick = +k[5] - 1; return true; }
     if (k === 'KeyE') { cableToggle(); return true; }
-    return ['KeyG', 'KeyB', 'KeyN', 'KeyJ', 'KeyH', 'KeyV', 'KeyZ', 'KeyT', 'KeyC', 'KeyF', 'Space', 'KeyX'].includes(k);
+    return ['KeyG', 'KeyB', 'KeyN', 'KeyJ', 'KeyH', 'KeyV', 'KeyZ', 'KeyT', 'KeyF', 'KeyU', 'KeyO', 'Space', 'KeyX'].includes(k);
   },
   input(I) {
     if (phase !== 'orbit') return;
@@ -540,6 +543,11 @@ const SP = {
     if (phase !== 'orbit' && phase !== 'reentry') return false;
     if (MOD.by.walk && MOD.by.walk.jet) return false; // the astronaut on a jet pack has the camera
     const me = g.me, f = fwd(me.yaw, me.pitch), cam = g.cam;
+    if (g.camMode === 3) { // from the driver's seat, with the car's own up
+      EU.set(-me.pitch, me.yaw, me.roll, 'YXZ'); QC.setFromEuler(EU); const y = INTERIOR.r1 ? 1.10 : 1.06, z = INTERIOR.r1 ? -.40 : -.42;
+      VC.set(.36, y - .45, z).applyQuaternion(QC); cam.position.set(me.x + VC.x, me.y + .45 + VC.y, me.z + VC.z); cam.up.set(0, 1, 0).applyQuaternion(QC); VC.set(.324, y - 1.2, 14).applyQuaternion(QC); cam.lookAt(me.x + VC.x, me.y + .45 + VC.y, me.z + VC.z); cam.fov = 60; CAM_OFF.on = 0; return 'cock';
+    }
+    cam.fov = 60;
     const D = phase === 'reentry' ? 5.5 : 8.5; CAM_WANT.set(-f[0]*D, 2.6 - f[1]*D, -f[2]*D); if (!CAM_OFF.on) { CAM_OFF.copy(CAM_WANT); CAM_OFF.on = 1; } CAM_OFF.lerp(CAM_WANT, 1 - Math.exp(-dt*5)); const sh = glowK*.10; cam.position.set(me.x + CAM_OFF.x + (Math.random()-.5)*sh, me.y + CAM_OFF.y + (Math.random()-.5)*sh, me.z + CAM_OFF.z); cam.up.set(0, 1, 0); cam.lookAt(me.x + f[0]*4, me.y + f[1]*4 - .3, me.z + f[2]*4); return true;
   },
   frame(dt) {
@@ -570,16 +578,16 @@ const SP = {
   },
   info() {
     if (MOD.by.walk && MOD.by.walk.jet) return false;
-    if (phase === 'orbit') return `<b>${(g.me.y/1000).toFixed(1)} km</b>Orbit, zero g<small>${ringLine()}</small><small>Ducks ${TK.ducks}/${DUCKN} &middot; Slalom ${TK.passes}/3 &middot; Hangar ${TK.hangars}${TK.stow ? ' &middot; Roadster stowed' : ''}${TK.docked ? ' &middot; Docked' : ''}</small>`;
+    if (phase === 'orbit') return `<b>${(g.me.y/1000).toFixed(1)} km</b>Orbit, zero g${document.body.classList.contains('tch') ? '<small>Pause, then Back to Earth takes you home</small>' : '<small>W S thrust, A D turn, arrows tilt, Space X up and down</small><small>To go home: hold the down arrow, or Esc and Back to Earth</small>'}<small>${ringLine()}</small><small>Ducks ${TK.ducks}/${DUCKN} &middot; Slalom ${TK.passes}/3 &middot; Hangar ${TK.hangars}${TK.stow ? ' &middot; Roadster stowed' : ''}${TK.docked ? ' &middot; Docked' : ''}</small>`;
     if (phase === 'reentry') return `<b>${Math.max(0, g.me.y/1000).toFixed(1)} km</b>Re-entry`;
     if (g.me.y > 1000) return `<b>${(g.me.y/1000).toFixed(1)} km</b>Altitude`;
   },
   hud() {
-    if (NAV) NAV.style.display = phase === 'orbit' ? '' : 'none';
+    if (NAV) NAV.style.display = phase === 'orbit' && !(MOD.by.walk && MOD.by.walk.on) ? '' : 'none';
     if (MOD.by.walk && MOD.by.walk.jet) return false;
     const h = g.me.y, a = document.getElementById('alt');
     const hn = document.getElementById('hint'); if (hn) hn.style.bottom = h > 1000 ? '19%' : ''; const sp = document.getElementById('spd'), big = phase === 'reentry'; if (sp && sp.classList.contains('big5') !== big) sp.classList.toggle('big5', big);
-    if (a && h > 1000) a.innerHTML = `<b>${(h/1000).toFixed(1)} km</b>${phase === 'orbit' ? 'in orbit' : 'altitude'}`;
+    document.body.classList.toggle('highup', h > 1000); // the road map means nothing up here
     navStep();
   },
 };

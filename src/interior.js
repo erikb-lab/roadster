@@ -189,8 +189,7 @@ function yoke(B) {
     // hand: palm and thumb on the grip, a forearm back toward the driver
     box(s*.192,-.002,z-.030, .050,.046,.030, GLOVE);
     box(s*.170,.024,z-.030, .024,.020,.028, GLOVE);
-    beam(V(s*.200,.000,z-.040), V(s*.252,-.028,z-.400), .056, .040, SLEEVE); // narrower forearm
-    beam(V(s*.236,-.014,z-.230), V(s*.246,-.022,z-.236), .062, .046, 0x2e4663); // sleeve fold
+    beam(V(s*.200,.000,z-.040), V(s*.214,-.014,z-.130), .050, .038, SLEEVE); // short sleeve: a full forearm turns with the wheel and would swing across the view
     box(s*.196,.000,z-.050, .044,.034,.044, 0x2b2d33); // cuff at the wrist
     for (let i = 0; i < 4; i++) box(s*.196, .030 - i*.017, z-.036, .026, .012, .020, GLOVE); // four fingers over the front of the grip
     box(s*.168, .046, z-.030, .034, .012, .022, GLOVE); // thumb over the top

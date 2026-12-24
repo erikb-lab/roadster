@@ -519,7 +519,7 @@ function win() {
 function endOpening() {
   if (!S.opening) return;
   S.opening = null; S.sv.opened = 1; S.g.store.set('missions', S.sv);
-  D.q.length = 0; if (D.cur) advance();
+  D.q.length = 0; if (D.cur && D.cur.opening) { D.cur = null; S.ui.say.hidden = true; }
 }
 function lose(reason) {
   const m = S.run.m;
@@ -799,6 +799,7 @@ MOD.add({
   tick(dt) {
     const g = S.g, me = g.me, T = g.T;
     if (!T || g.G.state !== 'drive') return;
+    if (S.opening && me.y > 800) endOpening(); // driving lessons are no use in the sky
     if (S.opening) {
       // One line at a time, 3 s each, and only when no other line is showing
       const o = S.opening; o.t += dt;

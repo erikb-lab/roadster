@@ -40,7 +40,7 @@ MOD.add({
   // a driver stands beside the car with a pose from the walk mod; leaving photo mode removes them
   spawn() {
     const g = this.g, walk = MOD.by.walk, me = g.me;
-    if (!walk || !walk.makePerson || !me) return;
+    if (!walk || !walk.makePerson || !me || walk.on) return; // on foot you are in the picture yourself
     this.person = walk.makePerson(walk.look ? walk.look() : g.cfg.look || 'casual', g.cfg.outfit | 0, g.cfg.hair | 0);
     const rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw), fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
     this.person.position.set(me.x + rx*2.1, g.T.at(me.x + rx*2.1, me.z + rz*2.1, { i: -1 }).h, me.z + rz*2.1);
@@ -64,7 +64,7 @@ MOD.add({
     const g = this.g, K = g.K, t = this.tgt, k = dt * this.dist * .5, s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     if (K.KeyW || K.ArrowUp) { t.x -= s * k; t.z -= c * k; } if (K.KeyS || K.ArrowDown) { t.x += s * k; t.z += c * k; }
     if (K.KeyD || K.ArrowRight) { t.x += c * k; t.z -= s * k; } if (K.KeyA || K.ArrowLeft) { t.x -= c * k; t.z += s * k; }
-    const ground = g.T.at(t.x, t.z, { i: -1 }).h; t.y = ground + .8;
+    const ground = g.T.at(t.x, t.z, { i: -1 }).h; t.y = g.me.air ? g.me.y + .6 : ground + .8; if (this.person) this.person.visible = !g.me.air || g.me.hgt < 1; // in the air the picture is about the car
     const cam = g.cam, cp = Math.cos(this.pitch);
     cam.position.set(t.x + s * cp * this.dist, t.y + Math.sin(this.pitch) * this.dist, t.z + c * cp * this.dist);
     cam.lookAt(t.x, t.y, t.z); cam.rotateZ(this.tilt); cam.fov = this.fov; cam.updateProjectionMatrix();
@@ -73,7 +73,7 @@ MOD.add({
   frame(dt) {
     if (!this.on) return;
     if (this.person) { this.pt += dt; this.person.userData.pose(this.POSES[this.pIdx || 0], this.pt, dt); }
-    const me = this.g.me; this.cap.textContent = `${Math.round(Math.abs(this.g.spd(me.vx)))} ${this.g.cfg.unit} · ${this.g.cfg.track} · ${this.g.cfg.time}`;
+    const me = this.g.me; this.cap.textContent = `${Math.round(Math.abs(this.g.spd(me.air ? Math.hypot(me.vx, me.vy, me.vh) : me.vx)))} ${this.g.cfg.unit} · ${this.g.cfg.track} · ${this.g.cfg.time}`;
   },
   shot(mode) {
     const g = this.g, src = document.getElementById('c'), o = document.createElement('canvas');

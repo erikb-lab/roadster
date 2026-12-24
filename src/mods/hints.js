@@ -1,7 +1,7 @@
 /* One short line at the bottom that teaches a control at the moment it helps. Each goes away for good once the control has been used. */
 MOD.add({ name: 'hints', t: 0, now: null, wait: 5,
 LIST: [ // id, key, pad, touch, text, when it helps
-  ['go','W','Right trigger','Go','to drive', (g, m) => Math.abs(m.vx) < 1 && g.G.t > 2.5],
+  ['go','W','Right trigger','Go','to drive', (g, m) => Math.abs(m.vx) < 1 && !m.air && g.G.t > 2.5],
   ['boost','Shift','RB','Boost','for the thrusters', (g, m) => m.p.thrust && m.vx > 14 && !m.air && m.tank > .1],
   ['jump','Space','A','Jump','to jump. Keep holding to climb', (g, m) => m.p.lift && m.vx > 20 && !m.air && g.G.t > 14],
   ['trick','W A S D','Left stick','Stick','in the air to flip and roll', (g, m) => m.air && m.hgt > 5 && !g.hold],
@@ -20,7 +20,7 @@ hud(dt) {
   const g = this.g, m = g.me;
   // Power on but not moving for two seconds: say how to get back, in every mode
   this.stuck = (g.K.KeyW || g.K.ArrowUp) && Math.abs(m.vx) < 1.5 && !m.air && g.G.count == null && g.G.mode !== 'drag' && !(MOD.by.walk && MOD.by.walk.on) ? (this.stuck || 0) + dt : Math.min(this.stuck || 0, 0); if (this.stuck > 2) { this.stuck = -5; g.say('Stuck?', 'R puts you back on the road', 2); }
-  if (g.G.mode !== 'free' || (MOD.by.walk && MOD.by.walk.on) || (MOD.by.space && MOD.by.space.active)) return this.el.classList.remove('on');
+  if (g.G.mode !== 'free' || m.y > 1000 || (MOD.by.walk && MOD.by.walk.on) || (MOD.by.space && MOD.by.space.active)) return this.el.classList.remove('on');
   if (m.air && (m.rolls || m.flips)) this.learn('trick'); if (m.boosting > 0) this.learn('boost'); if (m.vx > 6) this.learn('go');
   if ((this.now === 'trick' || this.now === 'hover') && !m.air) { this.now = null; this.wait = 6; this.el.classList.remove('on'); } // too late to help
   if (this.now) { if ((this.t -= dt) < 0) { this.el.classList.remove('on'); this.now = null; this.wait = 14; } return; } if ((this.wait -= dt) > 0) return;
